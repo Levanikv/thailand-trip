@@ -425,15 +425,15 @@ function openItem(id, nav) {
     if (it.cat === 'legs') {
       const a = SID[it.from], b = SID[it.to], [ca, cb] = CODES[id] || ['', ''];
       const q = /^avion$/i.test(it.mode) ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a.name} to ${b.name} on ${it.date}`)}` : `https://www.google.com/search?q=${encodeURIComponent(`${it.mode} ${a.name} ${b.name}`)}`;
-      return show(head(`Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length} · vers ${esc(b.name)}`, '', '', '', photoOf(id)) + `
+      return show(head(`Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length} · ${esc(fd(it.date, { weekday:'short', day:'numeric', month:'short' }))}`, `${a.name} → ${b.name}`, '', d ? `<span class="st now" style="margin-top:10px"><i></i>${ok}</span>` : '', photoOf(id)) + `
         <div class="ride"><svg class="streets" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 30 L120 60 L260 20 L420 70 M40 -10 L70 160 M180 -10 C170 40 210 80 190 160 M300 -10 L330 60 L310 160 M-10 110 L150 90 L420 130 M120 60 C140 90 100 120 130 160 M260 20 C280 60 250 100 300 120"/></svg>
-          <div class="t"><h3 id="sh-title">${esc(a.name)} → ${esc(b.name)}${d ? ic('check') : ''}</h3><span class="date">${esc(fd(it.date, { day:'numeric', month:'short' }))}</span></div>
+          
           <div class="tl"><div class="r1"><span>${esc(ca)}</span><b>${esc(it.dur.replace(/ direct| porte à porte/, ''))}</b><span>${esc(cb)}</span></div>
             <div class="ln"><span class="d a"></span><span class="m">${ic(legIcon(it.mode))}</span><span class="d b"></span></div>
             <div class="r3"><span>${esc(a.name)}</span><em>${fkm(km(a, b))}</em><span>${esc(b.name)}</span></div></div></div>
         <p class="body">${esc(it.b)}</p>
-        <div class="acts"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>
-        <a class="btn" href="${q}" target="_blank" rel="noopener">${ic('ext')}Chercher des billets</a></div>`);
+        <div class="acts two"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab.replace('comme ', '')}</button>
+        <a class="btn" href="${q}" target="_blank" rel="noopener">${ic('ext')}Billets</a></div>`);
     }
     const s = SID[it.stop];
     const maps = it.link && /google\.com\/maps/.test(it.link) ? it.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${it.title.split(' — ')[0]} ${s.name} Thailand`)}`;
