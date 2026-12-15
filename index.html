@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe2da">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Thaïlande</title>
+<meta name="claude:search" content="Carnet de voyage interactif pour un road trip en Thaïlande : une carte vectorielle plein écran de l'itinéraire, avec les étapes cliquables, les trajets, les hôtels, les activités et les infos pratiques dans des fiches qui montent du bas de l'écran. Pensé pour le mobile, avec des marqueurs colorés sur un fond de lagon et des cases à cocher pour suivre ce qui est fait.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <div id="stage">
+    <svg id="map" aria-label="Carte de l'itinéraire" role="img" preserveAspectRatio="none"></svg>
+    <div id="pins"></div>
+  </div>
+
+  <header id="top">
+    <div class="brand">
+      <h1>Thaïlande</h1>
+      <p id="dates">18 janv. → 2 févr. 2027</p>
+    </div>
+    <button id="count" class="pill" type="button" aria-label="Vue d’ensemble">J-…</button>
+  </header>
+
+  <section id="dock" aria-label="Itinéraire">
+    <nav id="cats" class="chips" aria-label="Catégories"></nav>
+    <div id="rail" class="rail"></div>
+  </section>
+
+  <div id="scrim" hidden></div>
+  <aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <div id="sheet-body"></div>
+  </aside>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<script src="js/map.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
