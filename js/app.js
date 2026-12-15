@@ -295,13 +295,15 @@ $('#rail').innerHTML = stops.map(s => {
   if (s.offmap) {
     const l = T.legs.find(l => l.from === s.id || l.to === s.id);
     return `<article class="card" data-stop="${s.id}" tabindex="0">
-      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div><span class="st ${cls}"><i></i>${st}</span></div>
+      <div class="pic"${bg(photoOf(s.id))}><span class="st ${cls}"><i></i>${st}</span></div>
+      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div></div>
       <div class="ft"><div class="stats"><div class="stat">Durée<span class="chip y">${ic('plane')}${esc(l.dur.replace(' direct', ''))}</span></div><div class="stat">Billet<span class="chip">${done.has(l.id) ? 'Réservé' : 'À réserver'}</span></div></div>
       <div class="spark"><span>≈ 9 450 km</span>${spark(null)}</div></div></article>`;
   }
   const nn = nights(s), h = s.hotels[0];
   return `<article class="card" data-stop="${s.id}" tabindex="0">
-    <div class="hd"><div><p class="k">Étape ${s.num} · ${esc(s.th)}</p><h2>${esc(s.name)}</h2></div><span class="st ${cls}"><i></i>${st}</span></div>
+    <div class="pic"${bg(photoOf(s.id))}><span class="st ${cls}"><i></i>${st}</span></div>
+    <div class="hd"><div><p class="k">Étape ${s.num} · ${esc(s.th)}</p><h2>${esc(s.name)}</h2></div></div>
     <div class="ft"><div class="stats">
       <div class="stat">À faire<span class="chip y">${ic('star')}${s.todo.length}</span></div>
       <div class="stat">Hôtel<span class="chip" data-h="${h?.id}">${ic('bed')}${h && done.has(h.id) ? 'OK' : '—'}</span></div></div>
