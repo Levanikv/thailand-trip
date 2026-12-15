@@ -73,6 +73,8 @@ svg{display:block}
 .mk.done .g{background:rgb(255 255 255 / .9);color:var(--ink)}
 .mk.dim{opacity:.55}
 .mk.hide{display:none}
+.city{font-size:12px;color:#aab0b3;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
+.city.cap{font-size:14px;color:#dfe2e3;font-weight:500}
 .mk.nolab>span{display:none}
 .mk.leg .g{border-radius:99px;width:auto;padding:0 12px 0 10px;gap:6px;display:flex;font-size:13px;font-weight:500;height:36px}
 .mk.leg{width:auto;height:36px}

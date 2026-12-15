@@ -21,4 +21,4 @@ python3 -m http.server 8000
 
 puis ouvre http://localhost:8000.
 
-Carte : MapLibre GL avec les tuiles vectorielles OpenFreeMap (données © OpenStreetMap), imagerie satellite Esri World Imagery, contours Natural Earth en secours hors ligne.
+Carte : MapLibre GL avec les tuiles vectorielles OpenFreeMap (données © OpenStreetMap), imagerie satellite Esri World Imagery, carte du monde Natural Earth (terres, frontières, routes, villes) en secours hors ligne.

@@ -82,12 +82,36 @@ const legFeatures = () => T.legs.map((l, i) => {
 });
 
 // Real vector map (OpenFreeMap / OpenStreetMap): streets, place names, buildings.
-// If it can't be reached, an offline outline of the region takes over.
-const OFFLINE = { version:8, sources:{ land:{ type:'geojson', data:window.LAND } }, layers:[
-  { id:'bg', type:'background', paint:{ 'background-color':'#1d2427' } },
-  { id:'land', type:'fill', source:'land', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#3b423f', '#2c3331'] } },
-  { id:'land-edge', type:'line', source:'land', paint:{ 'line-color':'#4c5552', 'line-width':.8 } },
-] };
+// If it can't be reached (no network, or a sandboxed preview), a whole-world offline map takes over:
+// Natural Earth land, borders, main roads and city names, with detailed coasts around the trip.
+const offlineStyle = B => ({ version:8, sources:{
+    world:{ type:'geojson', data:B.world }, region:{ type:'geojson', data:B.region },
+    borders:{ type:'geojson', data:B.borders }, roads:{ type:'geojson', data:B.roads } },
+  layers:[
+    { id:'bg', type:'background', paint:{ 'background-color':'#0e1518' } },
+    { id:'world', type:'fill', source:'world', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#39433f', '#2a3133'] } },
+    { id:'region', type:'fill', source:'region', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#39433f', '#2a3133'] } },
+    { id:'coast', type:'line', source:'region', minzoom:6, paint:{ 'line-color':'#4a5558', 'line-width':.9 } },
+    { id:'borders', type:'line', source:'borders', paint:{ 'line-color':'#5b6466', 'line-width':['interpolate', ['linear'], ['zoom'], 2, .5, 8, 1.4], 'line-dasharray':[3, 2] } },
+    { id:'roads-minor', type:'line', source:'roads', minzoom:6, filter:['==', ['get', 'm'], 0], layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#566064', 'line-width':['interpolate', ['linear'], ['zoom'], 6, .7, 12, 2.5] } },
+    { id:'roads-major', type:'line', source:'roads', minzoom:4, filter:['==', ['get', 'm'], 1], layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#7a8489', 'line-width':['interpolate', ['linear'], ['zoom'], 4, .7, 8, 1.8, 12, 4] } },
+  ] });
+let offline = false, cityMk = [];
+const goOffline = () => {
+  if (offline) return; offline = true;
+  const sc = document.createElement('script'); sc.src = 'js/base.js';
+  sc.onload = () => {
+    map.setStyle(offlineStyle(window.BASE));
+    const mine = new Set(stops.map(s => s.name.replace('Koh ', '').toLowerCase()));
+    cityMk = window.BASE.cities.filter(c => !mine.has(c[0].toLowerCase())).map(([name, lon, lat, rank, cap]) => {
+      const e = document.createElement('div'); e.className = 'city' + (cap ? ' cap' : ''); e.textContent = name; e.dataset.r = rank;
+      return new maplibregl.Marker({ element:e }).setLngLat([lon, lat]).addTo(map);
+    });
+    const cities = () => { const z = map.getZoom(); cityMk.forEach(m => { const r = +m.getElement().dataset.r; m.getElement().style.display = r <= z * 1.25 - 3.2 ? '' : 'none'; }); };
+    map.on('zoom', cities); cities();
+  };
+  document.head.appendChild(sc);
+};
 let mode = 'plan'; try { mode = localStorage.getItem('th27-mode') || 'plan'; } catch (e) {}
 const map = new maplibregl.Map({
   container:'map', attributionControl:false, maxPitch:70, dragRotate:true,
@@ -95,8 +119,8 @@ const map = new maplibregl.Map({
   bounds:[[97.5, 7.4], [101.2, 19.2]],
   fitBoundsOptions:{ padding:{ top:200, bottom:330, left:40, right:40 } },
 });
-let offline = false;
-map.on('error', () => { if (!offline && !map.isStyleLoaded()) { offline = true; map.setStyle(OFFLINE); } });
+map.on('error', () => { if (!map.isStyleLoaded()) goOffline(); });
+setTimeout(() => { if (!map.isStyleLoaded()) goOffline(); }, 8000);
 const setVis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 const applyMode = () => { setVis('sat', mode === 'sat'); setVis('b3d', mode !== 'sat'); };
 map.on('style.load', () => {
