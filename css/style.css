@@ -264,10 +264,10 @@ svg{display:block}
 .hero .st.now i{background:var(--y)}
 
 /* ── Cards: no notch, photo 1px from the edges, arrow in the corner ── */
-.card{-webkit-mask:none;mask:none;padding:1px;column-gap:16px;row-gap:8px;border-radius:28px}
-.card .pic{min-height:150px;border-radius:27px}
-.card .hd{padding:16px 16px 0 0}
-.card .ft{padding:0 64px 16px 0;align-self:end}
+.card{-webkit-mask:none;mask:none;padding:4px;column-gap:16px;row-gap:8px;border-radius:28px}
+.card .pic{min-height:144px;border-radius:24px}
+.card .hd{padding:13px 13px 0 0}
+.card .ft{padding:0 61px 13px 0;align-self:end}
 .knob{left:auto;right:29px;margin-left:0;bottom:calc(var(--sb) + 23px);width:44px;height:44px;background:var(--ink);color:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .knob svg{width:19px;height:19px}
 #dock.min .knob{left:50%;right:auto;margin-left:-27px;bottom:calc(var(--sb) + 12px);width:54px;height:54px;background:rgb(40 42 43 / .55);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
