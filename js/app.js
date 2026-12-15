@@ -300,9 +300,9 @@ $('#rail').innerHTML = stops.map(s => {
     const l = T.legs.find(l => l.from === s.id || l.to === s.id);
     return `<article class="card" data-stop="${s.id}" tabindex="0">
       <div class="pic"${bg(photoOf(s.id))}><span class="st ${cls}"><i></i>${st}</span></div>
-      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}${l.dep ? ` · ${esc(hm(l.dep))}` : ''}${l.flight ? ` · ${esc(l.flight)}` : ''}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div></div>
+      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'}${l.flight ? ` · ${esc(l.flight)}` : ''}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div></div>
       <div class="ft"><div class="stats"><div class="stat">Durée<span class="chip y">${ic('plane')}${esc(l.dur.replace(' direct', ''))}</span></div><div class="stat">Billet<span class="chip">${done.has(l.id) ? 'Réservé' : 'À réserver'}</span></div></div>
-      <div class="spark"><span>≈ 9 450 km</span>${spark(null)}</div></div></article>`;
+      <div class="spark"><span>${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}${l.dep ? ` · ${esc(hm(l.dep))}` : ''}</span>${spark(null)}</div></div></article>`;
   }
   const nn = nights(s), h = s.hotels[0];
   return `<article class="card" data-stop="${s.id}" tabindex="0">
@@ -310,7 +310,7 @@ $('#rail').innerHTML = stops.map(s => {
     <div class="hd"><div><p class="k">Étape ${s.num} · ${esc(s.th)}</p><h2>${esc(s.name)}</h2></div></div>
     <div class="ft"><div class="stats">
       <div class="stat">À faire<span class="chip y">${ic('star')}${s.todo.length}</span></div>
-      <div class="stat">Hôtel<span class="chip" data-h="${h?.id}">${ic('bed')}${h && done.has(h.id) ? 'OK' : '—'}</span></div></div>
+      <div class="stat">Hôtel<span class="chip" data-h="${h?.id}">${ic('bed')}${h && done.has(h.id) ? 'Réservé' : '—'}</span></div></div>
     <div class="spark"><span>${esc(span(s))} · ${nn} nuit${nn > 1 ? 's' : ''}</span>${spark(s)}</div></div></article>`;
 }).join('');
 const rail = $('#rail'), cards = [...rail.children];
@@ -319,7 +319,7 @@ const centered = () => { const r = rail.getBoundingClientRect(), mid = innerWidt
 rail.addEventListener('scroll', () => { clearTimeout(railT); railT = setTimeout(() => { if (quiet) { quiet = false; return; } const c = centered(); if (c && c.dataset.stop !== state.stop) activate(c.dataset.stop, true); }, 140); }, { passive:true });
 rail.addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; c.dataset.stop === state.stop ? details() : goStop(c.dataset.stop); });
 rail.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.card'); if (c) { activate(c.dataset.stop, true); details(); } } });
-const refreshCards = () => cards.forEach(c => { const s = SID[c.dataset.stop], h = s.hotels[0], x = c.querySelector('[data-h]'); if (x && h) x.innerHTML = ic('bed') + (done.has(h.id) ? 'OK' : '—'); });
+const refreshCards = () => cards.forEach(c => { const s = SID[c.dataset.stop], h = s.hotels[0], x = c.querySelector('[data-h]'); if (x && h) x.innerHTML = ic('bed') + (done.has(h.id) ? 'Réservé' : '—'); });
 
 function activate(id, fly) {
   state.stop = id; state.focus = null; setCat(null);
