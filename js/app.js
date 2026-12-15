@@ -18,6 +18,7 @@ const I = {
   ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   nav:'<path d="M3 11 22 2l-9 19-2-8-8-2z"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
   locate:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   route:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   city:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
@@ -80,26 +81,55 @@ const legFeatures = () => T.legs.map((l, i) => {
   return { type:'Feature', properties:{ id:l.id, far, past:D(l.date) < today() }, geometry:{ type:'LineString', coordinates:coords } };
 });
 
+// Real vector map (OpenFreeMap / OpenStreetMap): streets, place names, buildings.
+// If it can't be reached, an offline outline of the region takes over.
+const OFFLINE = { version:8, sources:{ land:{ type:'geojson', data:window.LAND } }, layers:[
+  { id:'bg', type:'background', paint:{ 'background-color':'#1d2427' } },
+  { id:'land', type:'fill', source:'land', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#3b423f', '#2c3331'] } },
+  { id:'land-edge', type:'line', source:'land', paint:{ 'line-color':'#4c5552', 'line-width':.8 } },
+] };
+let mode = 'plan'; try { mode = localStorage.getItem('th27-mode') || 'plan'; } catch (e) {}
 const map = new maplibregl.Map({
-  container:'map', attributionControl:false, maxPitch:65, dragRotate:true,
-  style:{ version:8,
-    sources:{
-      land:{ type:'geojson', data:window.LAND },
-      sat:{ type:'raster', tileSize:256, maxzoom:18, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagerie © Esri, Maxar, Earthstar Geographics' },
-      route:{ type:'geojson', data:{ type:'FeatureCollection', features:legFeatures() } },
-    },
-    layers:[
-      { id:'bg', type:'background', paint:{ 'background-color':'#1d2427' } },
-      { id:'land', type:'fill', source:'land', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#3b423f', '#2c3331'] } },
-      { id:'land-edge', type:'line', source:'land', paint:{ 'line-color':'#4c5552', 'line-width':.8 } },
-      { id:'sat', type:'raster', source:'sat', paint:{ 'raster-saturation':-.25, 'raster-brightness-max':.8, 'raster-contrast':.08, 'raster-fade-duration':250 } },
-      { id:'route-case', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#000', 'line-opacity':.35, 'line-width':6, 'line-blur':3 } },
-      { id:'route', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#fff', 'line-width':2.6, 'line-dasharray':[1.6, 1.8], 'line-opacity':['case', ['get', 'far'], .6, .95] } },
-      { id:'route-past', type:'line', source:'route', filter:['==', ['get', 'past'], true], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':3.4 } },
-      { id:'route-sel', type:'line', source:'route', filter:['==', ['get', 'id'], ''], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':4.5 } },
-    ] },
+  container:'map', attributionControl:false, maxPitch:70, dragRotate:true,
+  style:'https://tiles.openfreemap.org/styles/dark',
   bounds:[[97.5, 7.4], [101.2, 19.2]],
   fitBoundsOptions:{ padding:{ top:200, bottom:330, left:40, right:40 } },
+});
+let offline = false;
+map.on('error', () => { if (!offline && !map.isStyleLoaded()) { offline = true; map.setStyle(OFFLINE); } });
+const setVis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+const applyMode = () => { setVis('sat', mode === 'sat'); setVis('b3d', mode !== 'sat'); };
+map.on('style.load', () => {
+  const layers = map.getStyle().layers, firstSymbol = layers.find(l => l.type === 'symbol')?.id;
+  const firstRoad = layers.find(l => /^(highway|road|railway)/.test(l.id))?.id || firstSymbol;
+  map.addSource('sat', { type:'raster', tileSize:256, maxzoom:18, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagerie © Esri, Maxar, Earthstar Geographics' });
+  map.addLayer({ id:'sat', type:'raster', source:'sat', paint:{ 'raster-saturation':-.2, 'raster-brightness-max':.82, 'raster-contrast':.06, 'raster-fade-duration':250 } }, firstRoad);
+  if (map.getSource('openmaptiles')) {
+    setVis('building', false);
+    map.addLayer({ id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:13,
+      paint:{ 'fill-extrusion-color':['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#2a2f33', 60, '#3a4146'],
+        'fill-extrusion-height':['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, ['coalesce', ['get', 'render_height'], 6]],
+        'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':.9 } }, firstSymbol);
+  }
+  map.addSource('route', { type:'geojson', data:{ type:'FeatureCollection', features:legFeatures() } });
+  map.addLayer({ id:'route-case', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#000', 'line-opacity':.4, 'line-width':7, 'line-blur':3 } });
+  map.addLayer({ id:'route', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#fff', 'line-width':2.8, 'line-dasharray':[1.6, 1.8], 'line-opacity':['case', ['get', 'far'], .6, .95] } });
+  map.addLayer({ id:'route-past', type:'line', source:'route', filter:['==', ['get', 'past'], true], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':3.4 } });
+  map.addLayer({ id:'route-sel', type:'line', source:'route', filter:['==', ['get', 'id'], ''], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':4.5 } });
+  // lift the dark base a little so streets and names read on a phone
+  for (const l of layers) {
+    const id = l.id;
+    if (l.type === 'background') map.setPaintProperty(id, 'background-color', '#202427');
+    else if (id === 'water') map.setPaintProperty(id, 'fill-color', '#121b21');
+    else if (l.type === 'line' && /^highway_(minor|path)/.test(id)) map.setPaintProperty(id, 'line-color', '#353b40');
+    else if (l.type === 'line' && /^highway_major/.test(id)) map.setPaintProperty(id, 'line-color', '#474e54');
+    else if (l.type === 'line' && /^highway_motorway/.test(id)) map.setPaintProperty(id, 'line-color', '#5a6168');
+    else if (l.type === 'symbol' && l.paint && 'text-color' in l.paint) { map.setPaintProperty(id, 'text-color', /place_(city|town|country|state)/.test(id) ? '#d9dcde' : '#9ea4a8'); map.setPaintProperty(id, 'text-halo-color', 'rgba(16,18,20,.9)'); }
+  }
+  applyMode();
+  boot();
+  const at = document.querySelector('.maplibregl-ctrl-attrib');
+  if (at && !at.dataset.w) { at.dataset.w = 1; at.querySelector('.maplibregl-ctrl-attrib-button')?.addEventListener('click', () => at.classList.toggle('open')); }
 });
 map.addControl(new maplibregl.AttributionControl({ compact:true }), 'bottom-right');
 map.on('click', 'route', e => openItem(e.features[0].properties.id, true));
@@ -111,7 +141,7 @@ const pad = () => {
   const top = $('#top').offsetHeight + 30;
   if (open && !wide) return { top, bottom:$('#sheet').offsetHeight + 30, left:40, right:40 };
   if (wide) return { top:top + 10, bottom:60, left:open ? 520 : 500, right:open ? 500 : 80 };
-  return { top, bottom:$('#dock').offsetHeight + 40, left:44, right:44 };
+  return { top, bottom:$('#dock').classList.contains('min') ? 110 : $('#dock').offsetHeight + 40, left:44, right:44 };
 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fit = (pts, o = {}) => {
@@ -160,9 +190,9 @@ const dePois = () => { cancelAnimationFrame(deFrame); deFrame = requestAnimation
   order.forEach(m => {
     const p = map.project(m.getLngLat()), e = m._el, on = e.classList.contains('on');
     const near = placed.reduce((d, q) => Math.min(d, Math.hypot(q.x - p.x, q.y - p.y)), 1e9);
-    e.classList.toggle('hide', !on && near < 26);
+    e.classList.toggle('hide', !on && near < 34);
     e.classList.toggle('nolab', !on && near < 120);
-    if (on || near >= 26) placed.push(p);
+    if (on || near >= 34) placed.push(p);
   });
 }); };
 map.on('move', dePois);
@@ -186,6 +216,7 @@ const drawPois = () => {
     const mm = new maplibregl.Marker({ element:e }).setLngLat(ll).addTo(map); mm._el = e; poiMk.push(mm);
   });
   dePois();
+  if (!map.getLayer('route-sel')) return declutter();
   map.setFilter('route-sel', ['==', ['get', 'id'], state.focus && items[state.focus]?.cat === 'legs' ? state.focus : (state.cat === 'legs' ? '__all' : '')]);
   if (state.cat === 'legs') map.setFilter('route-sel', ['!=', ['get', 'far'], true]);
   declutter();
@@ -201,8 +232,8 @@ const tn = thai.reduce((a, s) => a + nights(s), 0);
 $('#sub').textContent = `${thai.length} étapes · ${tn} nuits · ${fd(T.start)} → ${fd(T.end)}`;
 const left = () => {
   const t = today(), a = D(T.start), b = D(T.end), d = Math.round((a - t) / 864e5);
-  if (d > 0) return `${ic('plane')}<b>J-${d}</b>avant le départ`;
-  if (t <= b) { const s = thai.find(s => t >= D(s.from) && t < D(s.to)) || thai[thai.length - 1]; return `${ic('nav')}<b>Jour ${Math.round((t - a) / 864e5) + 1}</b>${esc(s.name)}`; }
+  if (d > 0) return `${ic('plane')}<b>J-${d}</b><em>avant le départ</em>`;
+  if (t <= b) { const s = thai.find(s => t >= D(s.from) && t < D(s.to)) || thai[thai.length - 1]; return `${ic('nav')}<b>Jour ${Math.round((t - a) / 864e5) + 1}</b><em>${esc(s.name)}</em>`; }
   return `${ic('check')}<b>Voyage terminé</b>`;
 };
 $('#left').innerHTML = left();
@@ -257,12 +288,19 @@ function activate(id, fly) {
   fit(pts.length > 1 ? pts : [[s.lon, s.lat]], { max:14, pitch:52, bearing:-14 });
 }
 function goStop(id) {
+  setMin(false);
   const c = cards.find(c => c.dataset.stop === id);
   quiet = true; c.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', inline:'center', block:'nearest' });
   closeSheet(); activate(id, true);
 }
 const details = () => { const s = SID[state.stop]; if (!s) return; if (s.offmap) openItem(T.legs.find(l => l.from === s.id || l.to === s.id).id, true); else openStop(s.id, true); };
-$('#knob').onclick = () => { if (!state.stop) activate(cards[0].dataset.stop, true); details(); };
+const dock = $('#dock');
+const setMin = on => { dock.style.setProperty('--rail', ($('#rail').offsetHeight + 4) + 'px'); dock.classList.toggle('min', on); $('#knob').innerHTML = ic('up'); $('#knob').setAttribute('aria-label', on ? 'Afficher les étapes' : 'Voir le détail'); };
+map.on('dragstart', () => { if (sheet.hidden) setMin(true); });
+map.on('click', e => { if (!sheet.hidden || map.queryRenderedFeatures(e.point, { layers:['route'] }).length) return; setMin(!dock.classList.contains('min')); });
+$('#knob').onclick = () => { if (dock.classList.contains('min')) return setMin(false); if (!state.stop) activate(cards[0].dataset.stop, true); details(); };
+$('#layer').innerHTML = ic('layers');
+$('#layer').onclick = () => { mode = mode === 'sat' ? 'plan' : 'sat'; try { localStorage.setItem('th27-mode', mode); } catch (e) {} applyMode(); toast(mode === 'sat' ? 'Satellite' : 'Plan'); };
 
 /* ── Sheet ── */
 const sheet = $('#sheet'), body = $('#sheet-body'), scrim = $('#scrim');
@@ -393,11 +431,14 @@ let tt = 0;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('in'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('in'), 1600); };
 
 /* ── Boot ── */
-map.on('load', () => {
-  overview(true); drawPois(); declutter();
+let booted = false;
+function boot() {
+  if (map.getLayer('route-sel')) drawPois();
+  if (booted) return; booted = true;
+  overview(true); declutter();
   document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
   const h = location.hash.slice(1);
   if (SID[h]) { goStop(h); setTimeout(() => SID[h].offmap || openStop(h, true), 400); }
-});
+}
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SID[h] && h !== state.stop) goStop(h); });
 }

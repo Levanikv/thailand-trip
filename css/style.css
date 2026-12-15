@@ -32,6 +32,10 @@ svg{display:block}
 .maplibregl-ctrl-attrib a{color:#ddd!important}
 .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(var(--st) + 176px)}
 .maplibregl-ctrl-attrib.maplibregl-compact{min-height:22px}
+.maplibregl-ctrl-attrib.maplibregl-compact-show:not(.open) .maplibregl-ctrl-attrib-inner{display:none}
+.maplibregl-ctrl-attrib.maplibregl-compact-show:not(.open){padding:0}
+#dock.min .pill em{display:none}
+.pill em{font-style:normal}
 .fog{position:absolute;inset:0 0 auto;height:calc(var(--st) + 230px);pointer-events:none;
   background:linear-gradient(var(--night) 0%,rgb(27 29 30 / .82) 30%,rgb(27 29 30 / 0) 100%);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
@@ -101,6 +105,10 @@ svg{display:block}
 .spark{display:grid;justify-items:end;gap:4px;font-size:13px;color:var(--ink);text-align:right}
 .spark span{color:var(--mute)}
 .spark svg{width:110px;height:44px;overflow:visible}
+.tools{display:flex;gap:8px}
+#rail,.over{transition:transform .45s var(--ease),opacity .3s}
+#dock.min #rail{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
+#dock.min .over{transform:translateY(var(--rail,240px))}
 .knob{position:absolute;left:50%;bottom:calc(var(--sb) + 2px);width:54px;height:54px;margin-left:-27px;border-radius:50%;display:grid;place-items:center;background:rgb(40 42 43 / .55)}
 .knob svg{width:22px;height:22px}
 

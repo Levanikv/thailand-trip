@@ -3,7 +3,7 @@
 Mini web app de voyage, mobile first : une carte interactive de l'itinéraire
 Paris → Bangkok → Chiang Mai → Phuket → Koh Phi Phi → Railay → Bangkok → Paris.
 
-- **Carte** : touche une étape pour zoomer dessus et ouvrir sa fiche. Pince ou molette pour zoomer, glisse pour te déplacer.
+- **Carte** : vraie carte (rues, noms de lieux, bâtiments 3D) ou satellite avec le bouton calques. Touche la carte pour la passer en plein écran, la flèche ramène les étapes.
 - **Catégories** : Trajets, Hôtels, À faire, Infos. Chaque élément ouvre sa propre fiche (Google Maps, recherche de billets, site…).
 - **Suivi** : coche ce qui est réservé ou fait. C'est enregistré sur ton téléphone.
 - **Lien direct** vers une étape : `…/#chiangmai`, `#phiphi`, `#railay`…
@@ -21,4 +21,4 @@ python3 -m http.server 8000
 
 puis ouvre http://localhost:8000.
 
-Carte : MapLibre GL, imagerie satellite Esri World Imagery, contours Natural Earth (domaine public) en secours.
+Carte : MapLibre GL avec les tuiles vectorielles OpenFreeMap (données © OpenStreetMap), imagerie satellite Esri World Imagery, contours Natural Earth en secours hors ligne.
