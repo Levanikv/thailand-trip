@@ -183,17 +183,29 @@ const overview = jump => fit(thai.map(s => [s.lon, s.lat]), { max:7, pitch:0, ju
 
 /* ── Markers ── */
 const el = (html, cls) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+/* ── Photos ── */
+const PH = window.PHOTOS || { credits:{}, alias:{} };
+const photoOf = id => {
+  if (PH.credits[id]) return id;
+  if (PH.alias[id]) return PH.alias[id];
+  const it = items[id];
+  if (it?.cat === 'hotels') return photoOf(it.stop);
+  if (it?.cat === 'legs') return photoOf(it.to);
+  return null;
+};
+const bg = (k, small) => k ? ` style="background-image:url(img/${k}${small ? '-s' : ''}.jpg)"` : '';
+const credit = k => { const c = PH.credits[k]; return c ? `<a class="cr" href="${esc(c.src)}" target="_blank" rel="noopener">Photo ${esc(c.by)} · ${esc(c.lic)}</a>` : ''; };
 const stopMk = [], clusterIds = ['phuket', 'phiphi', 'railay'];
 const groups = [];
 thai.forEach(s => { const g = groups.find(g => g.name === s.name); g ? g.stops.push(s) : groups.push({ name:s.name, stops:[s] }); });
 groups.forEach(g => {
   const s = g.stops[0];
-  const e = el(`<div class="g glass">${ic(STOP_ICON[s.id])}<b class="badge">${g.stops.map(x => x.num).join('·')}</b></div><span>${esc(g.name)}</span>`, 'mk');
+  const e = el(`<div class="g glass ph"${bg(photoOf(s.id), 1)}><b class="badge">${g.stops.map(x => x.num).join('·')}</b></div><span>${esc(g.name)}</span>`, 'mk');
   e.setAttribute('role', 'button'); e.setAttribute('aria-label', g.name); e.tabIndex = 0;
   e.onclick = ev => { ev.stopPropagation(); const i = g.stops.findIndex(x => x.id === state.stop); goStop(g.stops[(i + 1) % g.stops.length].id); };
   stopMk.push({ g, e, m:new maplibregl.Marker({ element:e }).setLngLat([s.lon, s.lat]).addTo(map) });
 });
-const cl = SID.phiphi, clE = el(`<div class="g glass">${ic('waves')}<b class="badge">3·4·5</b></div><span>Phuket · Phi Phi · Railay</span>`, 'mk');
+const cl = SID.phiphi, clE = el(`<div class="g glass ph"${bg('phiphi', 1)}><b class="badge">3·4·5</b></div><span>Phuket · Phi Phi · Railay</span>`, 'mk');
 clE.onclick = ev => { ev.stopPropagation(); fit(clusterIds.map(id => [SID[id].lon, SID[id].lat]), { max:10, pitch:30 }); };
 new maplibregl.Marker({ element:clE }).setLngLat([98.62, 7.9]).addTo(map);
 const declutter = () => {
@@ -232,6 +244,7 @@ const drawPois = () => {
   visible().forEach(it => {
     const leg = it.cat === 'legs';
     const e = el(leg ? `<div class="g glass">${ic(legIcon(it.mode))}${esc(fd(it.date))}</div>`
+      : it.cat === 'todo' && photoOf(it.id) ? `<div class="g glass ph"${bg(photoOf(it.id), 1)}>${done.has(it.id) ? `<b class="badge">${ic('check')}</b>` : ''}</div>${state.cat ? '' : `<span>${esc(it.title.split(/ [—&] /)[0])}</span>`}`
       : `<div class="g glass">${ic(done.has(it.id) ? 'check' : it.cat === 'hotels' ? 'bed' : 'star')}</div>${state.cat ? '' : `<span>${esc(it.title.split(/ [—&] /)[0])}</span>`}`,
       `mk sm${leg ? ' leg' : ''}${done.has(it.id) ? ' done' : ''}${state.focus === it.id ? ' on' : ''}`);
     e.setAttribute('role', 'button'); e.setAttribute('aria-label', it.title);
@@ -342,14 +355,18 @@ const closeSheet = () => {
   drawPois();
 };
 const back = () => { stack.pop(); stack.length ? stack[stack.length - 1]() : closeSheet(); };
-const head = (k, title, sub, extra = '') => `<div class="sh">${stack.length > 1 ? `<button class="rb" data-back aria-label="Retour">${ic('back')}</button>` : ''}
-  <div><p class="k">${k}</p><h2>${esc(title)}</h2>${sub ? `<p class="th">${esc(sub)}</p>` : ''}${extra}</div>
+const head = (k, title, sub, extra = '', ph = null) => {
+  const sh = `<div class="sh">${stack.length > 1 ? `<button class="rb" data-back aria-label="Retour">${ic('back')}</button>` : ''}
+  <div><p class="k">${k}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${sub ? `<p class="th">${esc(sub)}</p>` : ''}${extra}</div>
   <button class="rb" data-close aria-label="Fermer">${ic('x')}</button></div>`;
+  return ph ? `<div class="hero"><img src="img/${ph}.jpg" alt="" decoding="async">${sh}${credit(ph)}</div>` : sh;
+};
 const row = it => {
   const d = done.has(it.id), check = it.cat !== 'infos', [, ok, todo] = check ? lbl(it) : [];
   const icon = it.cat === 'legs' ? legIcon(it.mode) : it.cat === 'hotels' ? 'bed' : it.cat === 'todo' ? 'star' : 'info';
   const sub = it.cat === 'legs' ? `${fd(it.date, { weekday:'short', day:'numeric', month:'short' })} · ${it.mode} · ${it.dur}` : it.sub;
-  return `<div class="row${d ? ' done' : ''}"><button class="main" data-open="${it.id}"><span class="ic">${ic(d ? 'check' : icon)}</span><span class="tx"><b>${esc(it.title)}</b><span>${esc(sub)}</span></span></button>
+  const ph = it.cat === 'hotels' ? null : photoOf(it.id);
+  return `<div class="row${d ? ' done' : ''}"><button class="main" data-open="${it.id}"><span class="ic${ph ? ' ph' : ''}"${bg(ph, 1)}>${ic(d ? 'check' : icon)}</span><span class="tx"><b>${esc(it.title)}</b><span>${esc(sub)}</span></span></button>
     ${check ? `<button class="ck" data-tog="${it.id}" aria-pressed="${d}"><span>${d ? ic('check') + ok : todo}</span></button>` : `<span class="ck" style="color:var(--mute)">${ic('next')}</span>`}</div>`;
 };
 const bar = list => { const k = list.filter(i => done.has(i.id)).length; return `<div class="grp"><span>${k} / ${list.length}</span></div><div class="bar"><i style="width:${list.length ? k / list.length * 100 : 0}%"></i></div>`; };
@@ -363,7 +380,7 @@ function openStop(id, nav, tab) {
   const draw = () => {
     const list = cur === 'todo' ? s.todo.map(x => items[x.id]) : cur === 'hotels' ? s.hotels.map(x => items[x.id]) : cur === 'legs' ? legs : null;
     const [st, cls] = status(s);
-    show(head(`Étape ${s.num} · ${esc(span(s))} · ${nights(s)} nuit${nights(s) > 1 ? 's' : ''}`, s.name, s.th) +
+    show(head(`Étape ${s.num} · ${esc(span(s))} · ${nights(s)} nuit${nights(s) > 1 ? 's' : ''}`, s.name, s.th, '', photoOf(s.id)) +
       `<p class="lead">${esc(s.blurb)}</p>` +
       `<div class="tabs" role="tablist">${tabs.map(t => `<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${t[0] === cur}">${t[1]} <small>${t[2]}</small></button>`).join('')}</div>` +
       (cur === 'todo' ? bar(list) : '') +
@@ -383,9 +400,9 @@ function openCat(k) {
   stack = []; state.focus = null;
   if (k !== 'infos') { setCat(k); state.stop = null; }
   const draw = () => {
-    if (k === 'infos') return show(head('Avant & pendant le voyage', 'Infos pratiques') + T.infos.map(f => row(items[f.id])).join(''));
+    if (k === 'infos') return show(head('Avant & pendant le voyage', 'Infos pratiques', '', '', photoOf('cat-infos')) + T.infos.map(f => row(items[f.id])).join(''));
     const all = ofCat(k), c = CATS.find(c => c.k === k);
-    show(head(k === 'todo' ? 'Toutes les étapes' : 'Tout le voyage', c.l) + bar(all) +
+    show(head(k === 'todo' ? 'Toutes les étapes' : 'Tout le voyage', c.l, '', '', photoOf('cat-' + k)) + bar(all) +
       (k === 'legs' ? all.map(row).join('')
         : stops.map(s => ({ s, l:all.filter(i => i.stop === s.id) })).filter(g => g.l.length).map(g => `<div class="grp"><span>${esc(g.s.name)}</span><span>${esc(span(g.s))}</span></div>${g.l.map(row).join('')}`).join('')));
   };
@@ -400,13 +417,13 @@ function openItem(id, nav) {
   if (it.cat === 'todo' || it.cat === 'hotels') { if (!state.cat && state.stop !== it.stop) activate(it.stop, false); }
   const draw = () => {
     const d = done.has(id);
-    if (it.cat === 'infos') return show(head('Infos pratiques', it.title, it.sub) + `<ul class="bul">${it.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
+    if (it.cat === 'infos') return show(head('Infos pratiques', it.title, it.sub, '', photoOf(id)) + `<ul class="bul">${it.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
       (it.link ? `<div class="acts" style="margin-top:20px"><a class="btn k" href="${esc(it.link)}" target="_blank" rel="noopener">${ic('ext')}Site officiel</a></div>` : ''));
     const [lab, ok, todo] = lbl(it);
     if (it.cat === 'legs') {
       const a = SID[it.from], b = SID[it.to], [ca, cb] = CODES[id] || ['', ''];
       const q = /^avion$/i.test(it.mode) ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a.name} to ${b.name} on ${it.date}`)}` : `https://www.google.com/search?q=${encodeURIComponent(`${it.mode} ${a.name} ${b.name}`)}`;
-      return show(`<div class="sh" style="margin-bottom:12px">${stack.length > 1 ? `<button class="rb" data-back aria-label="Retour">${ic('back')}</button>` : ''}<div><p class="k">Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length}</p></div><button class="rb" data-close aria-label="Fermer">${ic('x')}</button></div>
+      return show(head(`Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length} · vers ${esc(b.name)}`, '', '', '', photoOf(id)) + `
         <div class="ride"><svg class="streets" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 30 L120 60 L260 20 L420 70 M40 -10 L70 160 M180 -10 C170 40 210 80 190 160 M300 -10 L330 60 L310 160 M-10 110 L150 90 L420 130 M120 60 C140 90 100 120 130 160 M260 20 C280 60 250 100 300 120"/></svg>
           <div class="t"><h3 id="sh-title">${esc(a.name)} → ${esc(b.name)}${d ? ic('check') : ''}</h3><span class="date">${esc(fd(it.date, { day:'numeric', month:'short' }))}</span></div>
           <div class="tl"><div class="r1"><span>${esc(ca)}</span><b>${esc(it.dur.replace(/ direct| porte à porte/, ''))}</b><span>${esc(cb)}</span></div>
@@ -419,7 +436,7 @@ function openItem(id, nav) {
     const s = SID[it.stop];
     const maps = it.link && /google\.com\/maps/.test(it.link) ? it.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${it.title.split(' — ')[0]} ${s.name} Thailand`)}`;
     const [when, len] = (it.sub || '').split(' · ');
-    show(head(`${it.cat === 'hotels' ? 'Hôtel' : 'À faire'} · ${esc(s.name)}`, it.title, '', `<span class="st${d ? ' now' : ''}" style="margin-top:12px"><i></i>${d ? ok : todo}</span>`) +
+    show(head(`${it.cat === 'hotels' ? 'Hôtel' : 'À faire'} · ${esc(s.name)}`, it.title, '', `<span class="st${d ? ' now' : ''}" style="margin-top:12px"><i></i>${d ? ok : todo}</span>`, photoOf(id)) +
       (it.cat === 'hotels'
         ? `<div class="kv"><div><span>Arrivée</span><b>${esc(fd(s.from, { weekday:'short', day:'numeric', month:'short' }))}</b></div><div><span>Départ</span><b>${esc(fd(s.to, { weekday:'short', day:'numeric', month:'short' }))}</b></div></div>`
         : `<div class="kv"><div><span>En bref</span><b>${esc(when)}</b></div>${len ? `<div><span>Prévoir</span><b>${esc(len)}</b></div>` : ''}</div>`) +
