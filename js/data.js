@@ -1,34 +1,37 @@
 // ─────────────────────────────────────────────────────────────
 //  Toutes les données du voyage. Modifie ce fichier pour mettre
 //  à jour l'app (dates, hôtels réservés, activités…).
-//  Les dates par étape sont une proposition : à ajuster.
+//  Réservé : vols Air France, hôtels de Bangkok et Chiang Mai.
+//  Dates à partir du 25 janv. : proposition, à ajuster.
 // ─────────────────────────────────────────────────────────────
 window.TRIP = {
   title: 'Thaïlande',
   start: '2027-01-18',
-  end: '2027-02-02',
+  end: '2027-02-04',
 
   // Étapes dans l'ordre. "from"/"to" = nuits sur place.
   stops: [
     { id: 'paris-aller', name: 'Paris', th: 'Départ', from: '2027-01-18', to: '2027-01-18', lat: 49.0097, lon: 2.5479, offmap: true,
-      blurb: 'Décollage de Paris-CDG. Vol de nuit, arrivée à Bangkok le 19 janvier.',
+      blurb: 'Décollage de Paris-CDG à 14 h 15 (AF134, terminal 2E). Arrivée à Bangkok le 19 janvier à 7 h 35.',
       infos: [
         { t: 'À faire avant de partir', b: 'Remplir la TDAC (carte d’arrivée en ligne) dans les 3 jours avant l’arrivée. Vérifier passeport (valide 6 mois après le retour). Prévenir la banque, activer une eSIM.' },
         { t: 'Décalage horaire', b: '+6 h par rapport à Paris en janvier.' },
       ],
       hotels: [], todo: [] },
 
-    { id: 'bangkok', name: 'Bangkok', th: 'กรุงเทพฯ', from: '2027-01-19', to: '2027-01-22', lat: 13.7563, lon: 100.5018,
-      blurb: 'Temples dorés, street food et rooftops. Trois nuits pour prendre le rythme et encaisser le décalage horaire.',
+    { id: 'bangkok', name: 'Bangkok', th: 'กรุงเทพฯ', from: '2027-01-19', to: '2027-01-21', lat: 13.7563, lon: 100.5018,
+      blurb: 'Temples dorés, street food et rooftops. Arrivée au petit matin : l’hôtel est réservé dès la nuit du 18, la chambre vous attend.',
       infos: [
         { t: 'Se déplacer', b: 'BTS (Skytrain) et MRT pour éviter les bouchons. Grab ou Bolt pour les taxis. Bateau Chao Phraya Express (drapeau orange) pour les temples au bord du fleuve.' },
         { t: 'Depuis l’aéroport', b: 'Airport Rail Link depuis BKK jusqu’à Phaya Thai (~30 min), puis BTS. Sinon taxi officiel au niveau 1 (compteur + 50 THB + péages).' },
         { t: 'Attention', b: 'Le “temple est fermé aujourd’hui” est une arnaque classique. Taxis : exiger le compteur.' },
       ],
       hotels: [
-        { id: 'h-bkk1', title: 'Hôtel Bangkok — aller', sub: 'À réserver · 19 → 22 janv.', lat: 13.7246, lon: 100.5283, status: 'todo',
-          b: 'Quartiers conseillés : Sukhumvit (Asok / Phrom Phong) pour le métro et les bars, ou Riverside (Charoen Krung) pour le charme et les temples.',
-          link: 'https://www.google.com/maps/search/hotels+Sukhumvit+Bangkok' },
+        { id: 'h-bkk1', title: 'Grande Centre Point Surawong', sub: '18 → 21 janv. · 3 nuits', lat: 13.7282, lon: 100.5296, status: 'booked',
+          from: '2027-01-18', to: '2027-01-21',
+          kv: [['Chambre', 'Deluxe King'], ['Check-in', 'dès 14 h'], ['Check-out', 'avant 12 h'], ['À régler sur place', '≈ 16 320 THB'], ['Annulation gratuite', 'jusqu’au 15 janv.'], ['Téléphone', '+66 2 079 5888']],
+          b: '299 Surawong Road, Bang Rak — entre Silom et le fleuve. Réservé dès la nuit du 18 pour avoir la chambre en arrivant à 7 h 35. Transfert aéroport possible (payant) : contacter l’hôtel avant le départ. Via Hotels.com.',
+          link: 'https://www.google.com/maps/search/?api=1&query=Grande+Centre+Point+Surawong+Bangkok' },
       ],
       todo: [
         { id: 'grand-palace', title: 'Grand Palais & Wat Phra Kaew', sub: 'Incontournable · 2–3 h', lat: 13.7500, lon: 100.4913, b: 'Arriver à l’ouverture (8 h 30) pour éviter la foule et la chaleur. Tenue couvrante obligatoire. Billet ~500 THB.' },
@@ -40,7 +43,7 @@ window.TRIP = {
         { id: 'khlongs', title: 'Balade sur les khlongs', sub: 'Long-tail · 1 h', lat: 13.7450, lon: 100.4820, b: 'Les canaux de Thonburi en bateau long-tail. Négocier le prix avant de monter (~1 500 THB le bateau / heure).' },
       ] },
 
-    { id: 'chiangmai', name: 'Chiang Mai', th: 'เชียงใหม่', from: '2027-01-22', to: '2027-01-26', lat: 18.7883, lon: 98.9853,
+    { id: 'chiangmai', name: 'Chiang Mai', th: 'เชียงใหม่', from: '2027-01-21', to: '2027-01-25', lat: 18.7883, lon: 98.9853,
       blurb: 'Le nord, plus frais et plus lent. Vieille ville entourée de douves, temples en teck, montagnes et éléphants.',
       infos: [
         { t: 'Météo', b: 'Matins frais (15–18 °C) en janvier, surtout en montagne : prendre un pull.' },
@@ -48,9 +51,11 @@ window.TRIP = {
         { t: 'Le week-end', b: 'Samedi 23 : Wualai Walking Street. Dimanche 24 : Sunday Walking Street (Ratchadamnoen), le plus grand marché de la ville.' },
       ],
       hotels: [
-        { id: 'h-cnx', title: 'Hôtel Chiang Mai', sub: 'À réserver · 22 → 26 janv.', lat: 18.7880, lon: 98.9900, status: 'todo',
-          b: 'Vieille ville (tout à pied) ou Nimman (cafés, restos, plus moderne).',
-          link: 'https://www.google.com/maps/search/hotels+Old+City+Chiang+Mai' },
+        { id: 'h-cnx', title: 'Chiang Mai Marriott Hotel', sub: '21 → 25 janv. · 4 nuits · petit-déj inclus', lat: 18.7826, lon: 99.0004, status: 'booked',
+          from: '2027-01-21', to: '2027-01-25',
+          kv: [['Chambre', 'Premium, vue montagne'], ['Inclus', 'Petit-déjeuner'], ['Check-in', 'dès 15 h'], ['Check-out', 'avant 12 h'], ['À régler sur place', '≈ 40 360 THB'], ['Annulation gratuite', 'jusqu’au 20 janv.']],
+          b: '108 Chang Klan Road, à deux pas du Night Bazaar et à 10 min de la vieille ville. Transfert aéroport possible (payant) : prévenir l’hôtel 24 h avant. Tél. +66 53 253 666. Via Hotels.com.',
+          link: 'https://www.google.com/maps/search/?api=1&query=Chiang+Mai+Marriott+Hotel' },
       ],
       todo: [
         { id: 'doi-suthep', title: 'Doi Suthep', sub: 'Temple en montagne · ½ journée', lat: 18.8048, lon: 98.9216, b: 'Le temple doré qui domine la ville. 306 marches (ou funiculaire). Y aller tôt, vue sur toute la vallée.' },
@@ -63,14 +68,14 @@ window.TRIP = {
         { id: 'inthanon', title: 'Doi Inthanon', sub: 'Point culminant · journée', lat: 18.5883, lon: 98.4867, b: 'Le plus haut sommet du pays (2 565 m), cascades et pagodes jumelles. Il y fait froid le matin.' },
       ] },
 
-    { id: 'phuket', name: 'Phuket', th: 'ภูเก็ต', from: '2027-01-26', to: '2027-01-28', lat: 7.8804, lon: 98.3923,
+    { id: 'phuket', name: 'Phuket', th: 'ภูเก็ต', from: '2027-01-25', to: '2027-01-28', lat: 7.8804, lon: 98.3923,
       blurb: 'Porte d’entrée de la mer d’Andaman. La vieille ville sino-portugaise et les plages de la côte ouest.',
       infos: [
         { t: 'Depuis l’aéroport', b: 'L’aéroport est au nord de l’île : 45 min à 1 h jusqu’à Old Town ou Kata. Grab ou taxi à prix fixe.' },
         { t: 'Plages', b: 'Kata et Karon : plus calmes que Patong. Respecter les drapeaux rouges (courants).' },
       ],
       hotels: [
-        { id: 'h-hkt', title: 'Hôtel Phuket', sub: 'À réserver · 26 → 28 janv.', lat: 7.8842, lon: 98.3880, status: 'todo',
+        { id: 'h-hkt', title: 'Hôtel Phuket', sub: 'À réserver · 25 → 28 janv.', lat: 7.8842, lon: 98.3880, status: 'todo',
           b: 'Old Town (charme, proche de l’embarcadère de Rassada pour Phi Phi) ou Kata (plage).',
           link: 'https://www.google.com/maps/search/hotels+Phuket+Old+Town' },
       ],
@@ -81,7 +86,7 @@ window.TRIP = {
         { id: 'kata', title: 'Plage de Kata', sub: 'Baignade', lat: 7.8205, lon: 98.2980, b: 'Belle plage, plus familiale. Kata Noi juste à côté, encore plus calme.' },
       ] },
 
-    { id: 'phiphi', name: 'Koh Phi Phi', th: 'เกาะพีพี', from: '2027-01-28', to: '2027-01-30', lat: 7.7407, lon: 98.7784,
+    { id: 'phiphi', name: 'Koh Phi Phi', th: 'เกาะพีพี', from: '2027-01-28', to: '2027-01-31', lat: 7.7407, lon: 98.7784,
       blurb: 'Falaises calcaires, eau turquoise, pas de voitures. Snorkeling et le point de vue au-dessus de l’isthme.',
       infos: [
         { t: 'À l’arrivée', b: 'Taxe d’entrée sur l’île (~20 THB) au débarcadère de Tonsai. Pas de voitures : tout se fait à pied ou en long-tail.' },
@@ -89,7 +94,7 @@ window.TRIP = {
         { t: 'Maya Bay', b: 'Baignade interdite, accès par un ponton et créneaux limités. Frais de parc national en plus du tour.' },
       ],
       hotels: [
-        { id: 'h-pp', title: 'Hôtel Koh Phi Phi', sub: 'À réserver · 28 → 30 janv.', lat: 7.7360, lon: 98.7730, status: 'todo',
+        { id: 'h-pp', title: 'Hôtel Koh Phi Phi', sub: 'À réserver · 28 → 31 janv.', lat: 7.7360, lon: 98.7730, status: 'todo',
           b: 'Tonsai (animé, proche du port) ou Long Beach (calme, transfert en long-tail).',
           link: 'https://www.google.com/maps/search/hotels+Koh+Phi+Phi' },
       ],
@@ -100,14 +105,14 @@ window.TRIP = {
         { id: 'long-beach', title: 'Long Beach', sub: 'Baignade & snorkeling', lat: 7.7280, lon: 98.7700, b: 'Accessible à pied (30 min) ou en long-tail. Snorkeling avec des requins à pointe noire tôt le matin.' },
       ] },
 
-    { id: 'railay', name: 'Railay', th: 'ไร่เลย์', from: '2027-01-30', to: '2027-02-01', lat: 8.0115, lon: 98.8380,
+    { id: 'railay', name: 'Railay', th: 'ไร่เลย์', from: '2027-01-31', to: '2027-02-03', lat: 8.0115, lon: 98.8380,
       blurb: 'Presqu’île accessible uniquement en bateau. Falaises immenses, escalade et couchers de soleil sur Railay West.',
       infos: [
         { t: 'Arrivée', b: 'Le ferry s’arrête au large : transfert en long-tail jusqu’à la plage, les pieds dans l’eau. Short et sac étanche.' },
         { t: 'Marées', b: 'À marée basse, Railay East devient de la vase : les long-tails partent alors de Railay West.' },
       ],
       hotels: [
-        { id: 'h-railay', title: 'Hôtel Railay', sub: 'À réserver · 30 janv. → 1er févr.', lat: 8.0119, lon: 98.8372, status: 'todo',
+        { id: 'h-railay', title: 'Hôtel Railay', sub: 'À réserver · 31 janv. → 3 févr.', lat: 8.0119, lon: 98.8372, status: 'todo',
           b: 'Railay West pour la plage et le coucher de soleil, East (moins cher) à 5 min à pied.',
           link: 'https://www.google.com/maps/search/hotels+Railay+Beach' },
       ],
@@ -119,13 +124,13 @@ window.TRIP = {
         { id: 'tonsai', title: 'Tonsai Beach', sub: 'Ambiance hippie', lat: 8.0160, lon: 98.8320, b: 'À pied à marée basse depuis Railay West, sinon par le chemin dans la jungle. Bars reggae.' },
       ] },
 
-    { id: 'bangkok-retour', name: 'Bangkok', th: 'Retour', from: '2027-02-01', to: '2027-02-02', lat: 13.7563, lon: 100.5018,
+    { id: 'bangkok-retour', name: 'Bangkok', th: 'Retour', from: '2027-02-03', to: '2027-02-04', lat: 13.7563, lon: 100.5018,
       blurb: 'Dernière nuit en ville avant le vol retour. Massage, derniers achats, dernier pad thaï.',
       infos: [
-        { t: 'Conseil', b: 'Dormir près de l’aéroport ou sur la ligne Airport Rail Link si le vol est tôt le 2.' },
+        { t: 'Vol du 4', b: 'AF199 décolle à 11 h 30 de BKK : être à l’aéroport vers 8 h 30. Dormir près d’une station Airport Rail Link (~30 min jusqu’à BKK) ou à côté de l’aéroport.' },
       ],
       hotels: [
-        { id: 'h-bkk2', title: 'Hôtel Bangkok — retour', sub: 'À réserver · 1 → 2 févr.', lat: 13.7560, lon: 100.5340, status: 'todo',
+        { id: 'h-bkk2', title: 'Hôtel Bangkok — retour', sub: 'À réserver · 3 → 4 févr.', lat: 13.7560, lon: 100.5340, status: 'todo',
           b: 'Près d’une station Airport Rail Link (Makkasan, Ratchaprarop, Phaya Thai) pour rejoindre BKK facilement.',
           link: 'https://www.google.com/maps/search/hotels+near+Phaya+Thai+Bangkok' },
       ],
@@ -134,28 +139,32 @@ window.TRIP = {
         { id: 'massage', title: 'Dernier massage', sub: 'Avant le vol', lat: 13.7380, lon: 100.5600, b: 'Health Land (Asok) : massages de qualité à prix raisonnables, réserver la veille.' },
       ] },
 
-    { id: 'paris-retour', name: 'Paris', th: 'Retour', from: '2027-02-02', to: '2027-02-02', lat: 49.0097, lon: 2.5479, offmap: true,
-      blurb: 'Vol retour Bangkok → Paris le 2 février.',
+    { id: 'paris-retour', name: 'Paris', th: 'Retour', from: '2027-02-04', to: '2027-02-04', lat: 49.0097, lon: 2.5479, offmap: true,
+      blurb: 'Vol retour AF199 le 4 février : décollage de Bangkok à 11 h 30, arrivée à Paris-CDG (terminal 2E) à 18 h 40.',
       infos: [ { t: 'Douane', b: 'Franchise : 200 cigarettes, 1 L d’alcool fort, 430 € de marchandises par personne (voyage aérien).' } ],
       hotels: [], todo: [] },
   ],
 
   // Trajets entre les étapes.
   legs: [
-    { id: 't1', from: 'paris-aller', to: 'bangkok', date: '2027-01-18', mode: 'Avion', dur: '~11 h 30 direct', status: 'todo',
-      title: 'Paris CDG → Bangkok BKK', b: 'Vol de nuit, arrivée le 19 au matin. Direct : Air France, Thai Airways. Avec escale : Qatar, Emirates, Etihad (moins cher, ~15 h).' },
-    { id: 't2', from: 'bangkok', to: 'chiangmai', date: '2027-01-22', mode: 'Avion', dur: '1 h 15', status: 'todo',
+    { id: 't1', from: 'paris-aller', to: 'bangkok', date: '2027-01-18', mode: 'Avion', dur: '11 h 20 direct', status: 'booked',
+      dep: '14:15', arr: '07:35', arrNote: '+1', flight: 'AF134',
+      kv: [['Vol', 'Air France AF134'], ['Avion', 'Airbus A350-900'], ['Départ', 'lun. 18 · 14 h 15 · CDG 2E'], ['Arrivée', 'mar. 19 · 7 h 35 · BKK'], ['Cabine', 'Economy'], ['Bagages', '1 en soute 23 kg + cabine 12 kg']],
+      title: 'Paris CDG → Bangkok BKK', b: 'Vol direct de jour, arrivée le 19 au petit matin. Enregistrement en ligne 30 h avant dans l’app Air France, et choisir les sièges. Penser à la TDAC (carte d’arrivée) dans les 3 jours avant.' },
+    { id: 't2', from: 'bangkok', to: 'chiangmai', date: '2027-01-21', mode: 'Avion', dur: '1 h 15', status: 'todo',
       title: 'Bangkok → Chiang Mai', b: 'Thai, Thai AirAsia, Thai Lion Air, Nok Air. Attention à l’aéroport : BKK (Suvarnabhumi) ou DMK (Don Mueang). Alternative : train de nuit couchettes (~12 h).' },
-    { id: 't3', from: 'chiangmai', to: 'phuket', date: '2027-01-26', mode: 'Avion', dur: '~2 h direct', status: 'todo',
+    { id: 't3', from: 'chiangmai', to: 'phuket', date: '2027-01-25', mode: 'Avion', dur: '~2 h direct', status: 'todo',
       title: 'Chiang Mai → Phuket', b: 'Vols directs Thai AirAsia / Bangkok Airways. Sinon escale à Bangkok.' },
     { id: 't4', from: 'phuket', to: 'phiphi', date: '2027-01-28', mode: 'Ferry', dur: '~2 h', status: 'todo',
       title: 'Phuket → Koh Phi Phi', b: 'Depuis l’embarcadère de Rassada. Billet avec transfert hôtel possible. Speedboat plus rapide (~1 h) mais plus cher et plus agité.' },
-    { id: 't5', from: 'phiphi', to: 'railay', date: '2027-01-30', mode: 'Ferry', dur: '~1 h 30', status: 'todo',
+    { id: 't5', from: 'phiphi', to: 'railay', date: '2027-01-31', mode: 'Ferry', dur: '~1 h 30', status: 'todo',
       title: 'Koh Phi Phi → Railay', b: 'Ferry vers Ao Nang avec arrêt à Railay West, puis transfert en long-tail jusqu’à la plage.' },
-    { id: 't6', from: 'railay', to: 'bangkok-retour', date: '2027-02-01', mode: 'Bateau + avion', dur: '~3 h porte à porte', status: 'todo',
+    { id: 't6', from: 'railay', to: 'bangkok-retour', date: '2027-02-03', mode: 'Bateau + avion', dur: '~3 h porte à porte', status: 'todo',
       title: 'Railay → Krabi → Bangkok', b: 'Long-tail jusqu’à Ao Nang (15 min), taxi jusqu’à l’aéroport de Krabi KBV (40 min), puis vol de 1 h 20 vers BKK ou DMK.' },
-    { id: 't7', from: 'bangkok-retour', to: 'paris-retour', date: '2027-02-02', mode: 'Avion', dur: '~12 h 30 direct', status: 'todo',
-      title: 'Bangkok BKK → Paris CDG', b: 'Être à l’aéroport 3 h avant. Récupérer la détaxe (VAT refund) avant l’enregistrement si besoin.' },
+    { id: 't7', from: 'bangkok-retour', to: 'paris-retour', date: '2027-02-04', mode: 'Avion', dur: '13 h 10 direct', status: 'booked',
+      dep: '11:30', arr: '18:40', flight: 'AF199',
+      kv: [['Vol', 'Air France AF199'], ['Avion', 'Airbus A350-900'], ['Départ', 'jeu. 4 · 11 h 30 · BKK'], ['Arrivée', 'jeu. 4 · 18 h 40 · CDG 2E'], ['Cabine', 'Economy'], ['Bagages', '1 en soute 23 kg + cabine 12 kg']],
+      title: 'Bangkok BKK → Paris CDG', b: 'Être à l’aéroport vers 8 h 30. Faire la détaxe (VAT refund) avant l’enregistrement si besoin.' },
   ],
 
   // Infos générales.

@@ -65,6 +65,10 @@ const status = s => { const t = today(); return t < D(s.from) ? ['À venir', '']
 const KEY = 'th27-done';
 let done = new Set();
 try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+// confirmed bookings from the data file count as booked
+Object.values(items).forEach(i => { if (i.status === 'booked') done.add(i.id); });
+const kvList = it => it.kv ? `<div class="kv">${it.kv.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+const hm = t => t ? t.replace(':', ' h ').replace(/^0/, '') : '';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
 const lbl = it => it.cat === 'todo' ? ['Marquer comme fait', 'Fait', 'À faire'] : ['Marquer comme réservé', 'Réservé', 'À réserver'];
 
@@ -296,7 +300,7 @@ $('#rail').innerHTML = stops.map(s => {
     const l = T.legs.find(l => l.from === s.id || l.to === s.id);
     return `<article class="card" data-stop="${s.id}" tabindex="0">
       <div class="pic"${bg(photoOf(s.id))}><span class="st ${cls}"><i></i>${st}</span></div>
-      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div></div>
+      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}${l.dep ? ` · ${esc(hm(l.dep))}` : ''}${l.flight ? ` · ${esc(l.flight)}` : ''}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div></div>
       <div class="ft"><div class="stats"><div class="stat">Durée<span class="chip y">${ic('plane')}${esc(l.dur.replace(' direct', ''))}</span></div><div class="stat">Billet<span class="chip">${done.has(l.id) ? 'Réservé' : 'À réserver'}</span></div></div>
       <div class="spark"><span>≈ 9 450 km</span>${spark(null)}</div></div></article>`;
   }
@@ -428,10 +432,10 @@ function openItem(id, nav) {
       return show(head(`Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length} · ${esc(fd(it.date, { weekday:'short', day:'numeric', month:'short' }))}`, `${a.name} → ${b.name}`, '', d ? `<span class="st now" style="margin-top:10px"><i></i>${ok}</span>` : '', photoOf(id)) + `
         <div class="ride"><svg class="streets" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 30 L120 60 L260 20 L420 70 M40 -10 L70 160 M180 -10 C170 40 210 80 190 160 M300 -10 L330 60 L310 160 M-10 110 L150 90 L420 130 M120 60 C140 90 100 120 130 160 M260 20 C280 60 250 100 300 120"/></svg>
           
-          <div class="tl"><div class="r1"><span>${esc(ca)}</span><b>${esc(it.dur.replace(/ direct| porte à porte/, ''))}</b><span>${esc(cb)}</span></div>
+          <div class="tl"><div class="r1"><span>${esc(ca)}${it.dep ? `<i>${esc(hm(it.dep))}</i>` : ''}</span><b>${esc(it.dur.replace(/ direct| porte à porte/, ''))}</b><span>${esc(cb)}${it.arr ? `<i>${esc(hm(it.arr))}${it.arrNote ? `<sup>${esc(it.arrNote)}</sup>` : ''}</i>` : ''}</span></div>
             <div class="ln"><span class="d a"></span><span class="m">${ic(legIcon(it.mode))}</span><span class="d b"></span></div>
             <div class="r3"><span>${esc(a.name)}</span><em>${fkm(km(a, b))}</em><span>${esc(b.name)}</span></div></div></div>
-        <p class="body">${esc(it.b)}</p>
+        ${kvList(it)}<p class="body">${esc(it.b)}</p>
         <div class="acts two"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab.replace('comme ', '')}</button>
         <a class="btn" href="${q}" target="_blank" rel="noopener">${ic('ext')}Billets</a></div>`);
     }
@@ -440,7 +444,7 @@ function openItem(id, nav) {
     const [when, len] = (it.sub || '').split(' · ');
     show(head(`${it.cat === 'hotels' ? 'Hôtel' : 'À faire'} · ${esc(s.name)}`, it.title, '', `<span class="st${d ? ' now' : ''}" style="margin-top:12px"><i></i>${d ? ok : todo}</span>`, photoOf(id)) +
       (it.cat === 'hotels'
-        ? `<div class="kv"><div><span>Arrivée</span><b>${esc(fd(s.from, { weekday:'short', day:'numeric', month:'short' }))}</b></div><div><span>Départ</span><b>${esc(fd(s.to, { weekday:'short', day:'numeric', month:'short' }))}</b></div></div>`
+        ? `<div class="kv"><div><span>Arrivée</span><b>${esc(fd(it.from || s.from, { weekday:'short', day:'numeric', month:'short' }))}</b></div><div><span>Départ</span><b>${esc(fd(it.to || s.to, { weekday:'short', day:'numeric', month:'short' }))}</b></div></div>${kvList(it)}`
         : `<div class="kv"><div><span>En bref</span><b>${esc(when)}</b></div>${len ? `<div><span>Prévoir</span><b>${esc(len)}</b></div>` : ''}</div>`) +
       `<p class="body">${esc(it.b)}</p>
       <div class="acts"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>

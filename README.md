@@ -1,4 +1,4 @@
-# Thaïlande · 18 janv. → 2 févr. 2027
+# Thaïlande · 18 janv. → 4 févr. 2027
 
 Mini web app de voyage, mobile first : une carte interactive de l'itinéraire
 Paris → Bangkok → Chiang Mai → Phuket → Koh Phi Phi → Railay → Bangkok → Paris.
