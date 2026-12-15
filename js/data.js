@@ -105,14 +105,14 @@ window.TRIP = {
         { id: 'long-beach', title: 'Long Beach', sub: 'Baignade & snorkeling', lat: 7.7280, lon: 98.7700, b: 'Accessible à pied (30 min) ou en long-tail. Snorkeling avec des requins à pointe noire tôt le matin.' },
       ] },
 
-    { id: 'railay', name: 'Railay', th: 'ไร่เลย์', from: '2027-01-31', to: '2027-02-03', lat: 8.0115, lon: 98.8380,
+    { id: 'railay', name: 'Railay', th: 'ไร่เลย์', from: '2027-01-31', to: '2027-02-02', lat: 8.0115, lon: 98.8380,
       blurb: 'Presqu’île accessible uniquement en bateau. Falaises immenses, escalade et couchers de soleil sur Railay West.',
       infos: [
         { t: 'Arrivée', b: 'Le ferry s’arrête au large : transfert en long-tail jusqu’à la plage, les pieds dans l’eau. Short et sac étanche.' },
         { t: 'Marées', b: 'À marée basse, Railay East devient de la vase : les long-tails partent alors de Railay West.' },
       ],
       hotels: [
-        { id: 'h-railay', title: 'Hôtel Railay', sub: 'À réserver · 31 janv. → 3 févr.', lat: 8.0119, lon: 98.8372, status: 'todo',
+        { id: 'h-railay', title: 'Hôtel Railay', sub: 'À réserver · 31 janv. → 2 févr. · 2 nuits', lat: 8.0119, lon: 98.8372, status: 'todo',
           b: 'Railay West pour la plage et le coucher de soleil, East (moins cher) à 5 min à pied.',
           link: 'https://www.google.com/maps/search/hotels+Railay+Beach' },
       ],
@@ -124,13 +124,13 @@ window.TRIP = {
         { id: 'tonsai', title: 'Tonsai Beach', sub: 'Ambiance hippie', lat: 8.0160, lon: 98.8320, b: 'À pied à marée basse depuis Railay West, sinon par le chemin dans la jungle. Bars reggae.' },
       ] },
 
-    { id: 'bangkok-retour', name: 'Bangkok', th: 'Retour', from: '2027-02-03', to: '2027-02-04', lat: 13.7563, lon: 100.5018,
-      blurb: 'Dernière nuit en ville avant le vol retour. Massage, derniers achats, dernier pad thaï.',
+    { id: 'bangkok-retour', name: 'Bangkok', th: 'Retour', from: '2027-02-02', to: '2027-02-04', lat: 13.7563, lon: 100.5018,
+      blurb: 'Deux dernières nuits en ville avant le vol retour. Massage, derniers achats, dernier pad thaï.',
       infos: [
         { t: 'Vol du 4', b: 'AF199 décolle à 11 h 30 de BKK : être à l’aéroport vers 8 h 30. Dormir près d’une station Airport Rail Link (~30 min jusqu’à BKK) ou à côté de l’aéroport.' },
       ],
       hotels: [
-        { id: 'h-bkk2', title: 'Hôtel Bangkok — retour', sub: 'À réserver · 3 → 4 févr.', lat: 13.7560, lon: 100.5340, status: 'todo',
+        { id: 'h-bkk2', title: 'Hôtel Bangkok — retour', sub: 'À réserver · 2 → 4 févr. · 2 nuits', lat: 13.7560, lon: 100.5340, status: 'todo',
           b: 'Près d’une station Airport Rail Link (Makkasan, Ratchaprarop, Phaya Thai) pour rejoindre BKK facilement.',
           link: 'https://www.google.com/maps/search/hotels+near+Phaya+Thai+Bangkok' },
       ],
@@ -159,7 +159,7 @@ window.TRIP = {
       title: 'Phuket → Koh Phi Phi', b: 'Depuis l’embarcadère de Rassada. Billet avec transfert hôtel possible. Speedboat plus rapide (~1 h) mais plus cher et plus agité.' },
     { id: 't5', from: 'phiphi', to: 'railay', date: '2027-01-31', mode: 'Ferry', dur: '~1 h 30', status: 'todo',
       title: 'Koh Phi Phi → Railay', b: 'Ferry vers Ao Nang avec arrêt à Railay West, puis transfert en long-tail jusqu’à la plage.' },
-    { id: 't6', from: 'railay', to: 'bangkok-retour', date: '2027-02-03', mode: 'Bateau + avion', dur: '~3 h porte à porte', status: 'todo',
+    { id: 't6', from: 'railay', to: 'bangkok-retour', date: '2027-02-02', mode: 'Bateau + avion', dur: '~3 h porte à porte', status: 'todo',
       title: 'Railay → Krabi → Bangkok', b: 'Long-tail jusqu’à Ao Nang (15 min), taxi jusqu’à l’aéroport de Krabi KBV (40 min), puis vol de 1 h 20 vers BKK ou DMK.' },
     { id: 't7', from: 'bangkok-retour', to: 'paris-retour', date: '2027-02-04', mode: 'Avion', dur: '13 h 10 direct', status: 'booked',
       dep: '11:30', arr: '18:40', flight: 'AF199',
