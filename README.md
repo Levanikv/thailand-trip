@@ -21,4 +21,4 @@ python3 -m http.server 8000
 
 puis ouvre http://localhost:8000.
 
-Fond de carte : Natural Earth (domaine public), via world-atlas.
+Carte : MapLibre GL, imagerie satellite Esri World Imagery, contours Natural Earth (domaine public) en secours.

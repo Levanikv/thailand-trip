@@ -3,34 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#bfe2da">
+<meta name="theme-color" content="#1b1d1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Thaïlande</title>
-<meta name="claude:search" content="Carnet de voyage interactif pour un road trip en Thaïlande : une carte vectorielle plein écran de l'itinéraire, avec les étapes cliquables, les trajets, les hôtels, les activités et les infos pratiques dans des fiches qui montent du bas de l'écran. Pensé pour le mobile, avec des marqueurs colorés sur un fond de lagon et des cases à cocher pour suivre ce qui est fait.">
+<meta name="claude:search" content="Carnet de voyage mobile pour un road trip en Thaïlande, construit autour d'une carte satellite sombre et inclinée en 3D. On fait défiler les étapes dans des cartes blanches à encoche en bas de l'écran, la carte vole jusqu'à chaque étape et affiche des pastilles en verre dépoli avec badges jaunes pour les activités et les hôtels. Les trajets s'ouvrent dans une carte sombre façon récapitulatif de course, avec une frise horaire jaune.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main id="app">
-  <div id="stage">
-    <svg id="map" aria-label="Carte de l'itinéraire" role="img" preserveAspectRatio="none"></svg>
-    <div id="pins"></div>
-  </div>
+  <div id="map" aria-label="Carte de l'itinéraire"></div>
+  <div class="fog" aria-hidden="true"></div>
+  <div class="foot" aria-hidden="true"></div>
 
   <header id="top">
-    <div class="brand">
+    <div class="hrow">
+      <button class="glass ib" id="home" type="button" aria-label="Vue d’ensemble"></button>
       <h1>Thaïlande</h1>
-      <p id="dates">18 janv. → 2 févr. 2027</p>
+      <button class="glass ib" id="infos" type="button" aria-label="Infos pratiques"></button>
     </div>
-    <button id="count" class="pill" type="button" aria-label="Vue d’ensemble">J-…</button>
+    <p id="sub">6 étapes · 16 nuits</p>
+    <nav id="cats" aria-label="Catégories"></nav>
   </header>
 
-  <section id="dock" aria-label="Itinéraire">
-    <nav id="cats" class="chips" aria-label="Catégories"></nav>
-    <div id="rail" class="rail"></div>
+  <section id="dock" aria-label="Étapes">
+    <div class="over">
+      <span class="glass pill" id="left"></span>
+      <button class="glass ib" id="recenter" type="button" aria-label="Recentrer"></button>
+    </div>
+    <div id="rail"></div>
+    <button class="glass knob" id="knob" type="button" aria-label="Voir le détail"></button>
   </section>
 
   <div id="scrim" hidden></div>
@@ -40,7 +46,8 @@
   </aside>
   <div id="toast" role="status" aria-live="polite"></div>
 </main>
-<script src="js/map.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="js/land.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>

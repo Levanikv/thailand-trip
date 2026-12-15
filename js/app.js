@@ -1,9 +1,7 @@
 {
-const M = window.MAP, T = window.TRIP;
+const T = window.TRIP;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R = Math.PI / 180;
-const P = (lat, lon) => [M.s * lon * R + M.tx, -M.s * Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) + M.ty];
 
 /* ── Icons ── */
 const I = {
@@ -15,446 +13,391 @@ const I = {
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   back:'<path d="m15 18-6-6 6-6"/>',
   next:'<path d="m9 18 6-6-6-6"/>',
+  up:'<path d="m18 15-6-6-6 6"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
-  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
-  frame:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
+  nav:'<path d="M3 11 22 2l-9 19-2-8-8-2z"/>',
+  locate:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  route:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  city:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+  mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
+  palm:'<path d="M13 8c0-2.8-2.5-5-5.5-5S2 5.2 2 8h2l1-1 1 1h4"/><path d="M13 7.1A5.8 5.8 0 0 1 16.5 6c3 0 5.5 2.2 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.9 9.7c-2.2 2.2-2.3 5.5-.4 7.4l4.3-4.2.7-.7.7-.7 2.1-2.1c-1.9-2-5.2-1.8-7.4.3"/><path d="M11 15.5c.5 2.5-.2 4.5-1 6.5h4c2-5.5-.5-12-1-14"/>',
+  waves:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
 };
-const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
-
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const STOP_ICON = { bangkok:'city', chiangmai:'mountain', phuket:'sun', phiphi:'palm', railay:'waves', 'bangkok-retour':'city', 'paris-aller':'plane', 'paris-retour':'plane' };
+const CODES = { t1:['CDG','BKK'], t2:['BKK','CNX'], t3:['CNX','HKT'], t4:['Rassada','Tonsai'], t5:['Tonsai','Railay'], t6:['KBV','BKK'], t7:['BKK','CDG'] };
 const CATS = [
-  { k:'legs',   l:'Trajets', c:'var(--acc)', i:'plane' },
-  { k:'hotels', l:'Hôtels',  c:'var(--hot)', i:'bed' },
-  { k:'todo',   l:'À faire', c:'var(--do)',  i:'star' },
-  { k:'infos',  l:'Infos',   c:'var(--inf)', i:'info', cls:'inf' },
+  { k:'legs', l:'Trajets', i:'route' },
+  { k:'hotels', l:'Hôtels', i:'bed' },
+  { k:'todo', l:'À faire', i:'star' },
 ];
-const CAT = Object.fromEntries(CATS.map(c => [c.k, c]));
 const legIcon = m => /ferry|bateau/i.test(m) ? 'boat' : 'plane';
 
-/* ── Dates ── */
+/* ── Dates & distances ── */
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fd = (s, o = { day:'numeric', month:'short' }) => D(s).toLocaleDateString('fr-FR', o).replace('.', '');
+const fd = (s, o = { day:'numeric', month:'short' }) => D(s).toLocaleDateString('fr-FR', o).replace(/\./g, '');
 const nights = s => Math.round((D(s.to) - D(s.from)) / 864e5);
 const span = s => s.from === s.to ? fd(s.from) : `${fd(s.from)} → ${fd(s.to)}`;
 const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const km = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const fkm = n => `≈ ${String(n > 1000 ? Math.round(n / 50) * 50 : Math.round(n / 5) * 5).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} km`;
 
 /* ── Index ── */
 const stops = T.stops;
-const SID = Object.fromEntries(stops.map((s, i) => [s.id, s]));
-let num = 0;
-stops.forEach(s => { s.num = s.offmap ? 0 : ++num; s.p = P(s.lat, s.lon); });
+const SID = Object.fromEntries(stops.map(s => [s.id, s]));
+let n = 0; stops.forEach(s => s.num = s.offmap ? 0 : ++n);
+const thai = stops.filter(s => !s.offmap);
 const items = {};
 stops.forEach(s => {
-  s.hotels.forEach(h => items[h.id] = { ...h, cat:'hotels', stop:s.id, p:P(h.lat, h.lon) });
-  s.todo.forEach(t => items[t.id] = { ...t, cat:'todo', stop:s.id, p:P(t.lat, t.lon) });
+  s.hotels.forEach(h => items[h.id] = { ...h, cat:'hotels', stop:s.id });
+  s.todo.forEach(t => items[t.id] = { ...t, cat:'todo', stop:s.id });
 });
 T.legs.forEach(l => items[l.id] = { ...l, cat:'legs', stop:l.from });
 T.infos.forEach(f => items[f.id] = { ...f, cat:'infos' });
 const ofCat = k => Object.values(items).filter(i => i.cat === k);
+const status = s => { const t = today(); return t < D(s.from) ? ['À venir', ''] : t > D(s.to) ? ['Passé', ''] : ['En cours', 'now']; };
 
-/* ── Saved state (this device only) ── */
+/* Saved on this device only */
 const KEY = 'th27-done';
 let done = new Set();
 try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
-const doneLabel = it => it.cat === 'todo' ? ['Marquer comme fait', 'Fait'] : ['Marquer comme réservé', 'Réservé'];
+const lbl = it => it.cat === 'todo' ? ['Marquer comme fait', 'Fait', 'À faire'] : ['Marquer comme réservé', 'Réservé', 'À réserver'];
 
-/* ── Map: SVG ── */
-const svg = $('#map'), stage = $('#stage'), pins = $('#pins');
-const thai = stops.filter(s => !s.offmap);
-const paris = P(49.0097, 2.5479);
-const curve = (a, b, bend = .14) => {
-  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
-  const c = [mx - dy * bend, my + dx * bend];
-  return { d:`M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`,
-           mid:[.25 * a[0] + .5 * c[0] + .25 * b[0], .25 * a[1] + .5 * c[1] + .25 * b[1]] };
+/* ── Map ── */
+const curve = (a, b, bend) => {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], c = [mx - dy * bend, my + dx * bend], out = [];
+  for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); }
+  return out;
 };
-T.legs.forEach((l, i) => {
-  const a = SID[l.from], b = SID[l.to], it = items[l.id];
-  if (a.offmap || b.offmap) {
-    const bk = (a.offmap ? b : a).p, dx = paris[0] - bk[0], dy = paris[1] - bk[1], L = Math.hypot(dx, dy);
-    it.far = true;
-    it.d = `M${bk[0].toFixed(1)} ${bk[1].toFixed(1)}L${paris[0].toFixed(1)} ${paris[1].toFixed(1)}`;
-    const t = a.offmap ? 150 : 260;
-    it.mid = [bk[0] + dx / L * t, bk[1] + dy / L * t];
-  } else {
-    const c = curve(a.p, b.p, i % 2 ? .16 : -.16);
-    it.d = c.d; it.mid = c.mid;
-  }
+const legFeatures = () => T.legs.map((l, i) => {
+  const a = SID[l.from], b = SID[l.to], far = a.offmap || b.offmap;
+  const coords = far ? curve([a.lon, a.lat], [b.lon, b.lat], a.offmap ? .12 : -.12) : curve([a.lon, a.lat], [b.lon, b.lat], i % 2 ? .18 : -.18);
+  items[l.id].mid = coords[20];
+  return { type:'Feature', properties:{ id:l.id, far, past:D(l.date) < today() }, geometry:{ type:'LineString', coordinates:coords } };
 });
-const dirP = (() => { const b = SID.bangkok.p, dx = paris[0] - b[0], dy = paris[1] - b[1], L = Math.hypot(dx, dy); return [b[0] + dx / L * 300, b[1] + dy / L * 300]; })();
-svg.innerHTML =
-  `<path class="o" d="${M.other}"/><path class="t" d="${M.th}"/>` +
-  T.legs.map(l => `<path class="rt ${items[l.id].far ? 'far' : ''}" data-r="${l.id}" d="${items[l.id].d}"/>`).join('') +
-  T.legs.map(l => `<path class="rt hit" data-leg="${l.id}" d="${items[l.id].d}"><title>${esc(l.title)}</title></path>`).join('');
 
-/* ── Map: view ── */
-let cw = 1, ch = 1, view = { x:0, y:0, w:M.W, h:M.H };
-const MINW = 5, MAXW = 2400;
-const measure = () => { cw = stage.clientWidth || 1; ch = stage.clientHeight || 1; };
-const apply = () => {
-  view.h = view.w * ch / cw;
-  svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
-  place();
-};
-const scr = p => [(p[0] - view.x) / view.w * cw, (p[1] - view.y) / view.h * ch];
-const mobile = () => innerWidth < 900;
+const map = new maplibregl.Map({
+  container:'map', attributionControl:false, maxPitch:65, dragRotate:true,
+  style:{ version:8,
+    sources:{
+      land:{ type:'geojson', data:window.LAND },
+      sat:{ type:'raster', tileSize:256, maxzoom:18, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagerie © Esri, Maxar, Earthstar Geographics' },
+      route:{ type:'geojson', data:{ type:'FeatureCollection', features:legFeatures() } },
+    },
+    layers:[
+      { id:'bg', type:'background', paint:{ 'background-color':'#1d2427' } },
+      { id:'land', type:'fill', source:'land', paint:{ 'fill-color':['case', ['==', ['get', 'th'], 1], '#3b423f', '#2c3331'] } },
+      { id:'land-edge', type:'line', source:'land', paint:{ 'line-color':'#4c5552', 'line-width':.8 } },
+      { id:'sat', type:'raster', source:'sat', paint:{ 'raster-saturation':-.25, 'raster-brightness-max':.8, 'raster-contrast':.08, 'raster-fade-duration':250 } },
+      { id:'route-case', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#000', 'line-opacity':.35, 'line-width':6, 'line-blur':3 } },
+      { id:'route', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#fff', 'line-width':2.6, 'line-dasharray':[1.6, 1.8], 'line-opacity':['case', ['get', 'far'], .6, .95] } },
+      { id:'route-past', type:'line', source:'route', filter:['==', ['get', 'past'], true], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':3.4 } },
+      { id:'route-sel', type:'line', source:'route', filter:['==', ['get', 'id'], ''], layout:{ 'line-cap':'round' }, paint:{ 'line-color':'#ffb51f', 'line-width':4.5 } },
+    ] },
+  bounds:[[97.5, 7.4], [101.2, 19.2]],
+  fitBoundsOptions:{ padding:{ top:200, bottom:330, left:40, right:40 } },
+});
+map.addControl(new maplibregl.AttributionControl({ compact:true }), 'bottom-right');
+map.on('click', 'route', e => openItem(e.features[0].properties.id, true));
+map.on('mouseenter', 'route', () => map.getCanvas().style.cursor = 'pointer');
+map.on('mouseleave', 'route', () => map.getCanvas().style.cursor = '');
+
 const pad = () => {
-  const top = $('#top').offsetHeight + 20;
-  const open = !$('#sheet').hidden && $('#sheet').classList.contains('in');
-  const dock = $('#dock').offsetHeight + 16;
-  if (open && mobile()) return { t:top, r:40, b:$('#sheet').offsetHeight + 24, l:40 };
-  if (open) return { t:top, r:470, b:dock, l:60 };
-  return { t:top, r:mobile() ? 50 : 80, b:dock, l:mobile() ? 40 : 80 };
+  const open = !$('#sheet').hidden, wide = innerWidth >= 760;
+  const top = $('#top').offsetHeight + 30;
+  if (open && !wide) return { top, bottom:$('#sheet').offsetHeight + 30, left:40, right:40 };
+  if (wide) return { top:top + 10, bottom:60, left:open ? 520 : 500, right:open ? 500 : 80 };
+  return { top, bottom:$('#dock').offsetHeight + 40, left:44, right:44 };
 };
-const target = (pts, minW = 40) => {
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fit = (pts, o = {}) => {
+  // Web-Mercator maths done by hand: cameraForBounds adds the map's stored padding and gives up
+  const wx = lon => (lon + 180) / 360, wy = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2;
+  const xs = pts.map(p => wx(p[0])), ys = pts.map(p => wy(p[1]));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const q = pad(), aw = Math.max(cw - q.l - q.r, 80), ah = Math.max(ch - q.t - q.b, 80);
-  let k = Math.max((x1 - x0) / aw, (y1 - y0) / ah, minW / cw);
+  const q = pad(), c = map.getContainer(), aw = Math.max(c.clientWidth - q.left - q.right, 60), ah = Math.max(c.clientHeight - q.top - q.bottom, 60);
+  const z = Math.log2(Math.min(aw / Math.max(x1 - x0, 1e-9) / 512, ah / Math.max(y1 - y0, 1e-9) / 512));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return { x:cx - (q.l + aw / 2) * k, y:cy - (q.t + ah / 2) * k, w:cw * k };
+  const center = [cx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180 / Math.PI];
+  map.flyTo({ center, zoom:Math.min(z - (o.pitch ? .35 : 0), o.max ?? 13.5), padding:q, pitch:o.pitch ?? 0, bearing:o.bearing ?? 0, duration:reduce || o.jump ? 0 : o.dur ?? 1800, essential:true, curve:1.5 });
 };
-let anim = 0;
-const fly = (pts, minW) => {
-  const to = target(pts, minW), from = { ...view }, t0 = performance.now();
-  const dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
-  cancelAnimationFrame(anim);
-  const step = now => {
-    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - (1 - t) ** 3;
-    view.w = Math.exp(Math.log(from.w) + (Math.log(to.w) - Math.log(from.w)) * e);
-    view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e;
-    apply(); if (t < 1) anim = requestAnimationFrame(step);
-  };
-  anim = requestAnimationFrame(step);
-};
-const overview = () => fly(thai.map(s => s.p));
-const zoomAt = (px, py, f) => {
-  const w = Math.min(MAXW, Math.max(MINW, view.w * f)), mx = view.x + px / cw * view.w, my = view.y + py / ch * view.h, k = w / cw;
-  view.x = mx - px * k; view.y = my - py * k; view.w = w; apply();
-};
+const overview = jump => fit(thai.map(s => [s.lon, s.lat]), { max:7, pitch:0, jump });
 
-/* Pan / pinch / wheel */
-const pts = new Map(); let dragged = false, last = null;
-stage.addEventListener('pointerdown', e => {
-  cancelAnimationFrame(anim);
-  pts.set(e.pointerId, [e.clientX, e.clientY]); dragged = false; last = null;
+/* ── Markers ── */
+const el = (html, cls) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+const stopMk = [], clusterIds = ['phuket', 'phiphi', 'railay'];
+const groups = [];
+thai.forEach(s => { const g = groups.find(g => g.name === s.name); g ? g.stops.push(s) : groups.push({ name:s.name, stops:[s] }); });
+groups.forEach(g => {
+  const s = g.stops[0];
+  const e = el(`<div class="g glass">${ic(STOP_ICON[s.id])}<b class="badge">${g.stops.map(x => x.num).join('·')}</b></div><span>${esc(g.name)}</span>`, 'mk');
+  e.setAttribute('role', 'button'); e.setAttribute('aria-label', g.name); e.tabIndex = 0;
+  e.onclick = ev => { ev.stopPropagation(); const i = g.stops.findIndex(x => x.id === state.stop); goStop(g.stops[(i + 1) % g.stops.length].id); };
+  stopMk.push({ g, e, m:new maplibregl.Marker({ element:e }).setLngLat([s.lon, s.lat]).addTo(map) });
 });
-addEventListener('pointermove', e => {
-  if (!pts.has(e.pointerId)) return;
-  const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-  const k = view.w / cw;
-  if (pts.size === 1) {
-    const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
-    if (Math.abs(dx) + Math.abs(dy) > 0) { if (!dragged && Math.hypot(dx, dy) < 3) return; dragged = true; stage.classList.add('drag'); }
-    view.x -= dx * k; view.y -= dy * k; apply();
-  } else if (pts.size === 2) {
-    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (last) { view.x -= (m[0] - last.m[0]) * k; view.y -= (m[1] - last.m[1]) * k; zoomAt(m[0], m[1], last.d / d); }
-    last = { d, m }; dragged = true;
-  }
-});
-const up = e => { pts.delete(e.pointerId); last = null; if (!pts.size) stage.classList.remove('drag'); };
-addEventListener('pointerup', up); addEventListener('pointercancel', up);
-stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0015))); }, { passive:false });
-stage.addEventListener('dblclick', e => { const r = stage.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, .5); });
+const cl = SID.phiphi, clE = el(`<div class="g glass">${ic('waves')}<b class="badge">3·4·5</b></div><span>Phuket · Phi Phi · Railay</span>`, 'mk');
+clE.onclick = ev => { ev.stopPropagation(); fit(clusterIds.map(id => [SID[id].lon, SID[id].lat]), { max:10, pitch:30 }); };
+new maplibregl.Marker({ element:clE }).setLngLat([98.62, 7.9]).addTo(map);
+const declutter = () => {
+  const z = map.getZoom(), far = z < 8.2;
+  clE.classList.toggle('hide', !far);
+  stopMk.forEach(({ g, e }) => {
+    e.classList.toggle('hide', far && clusterIds.includes(g.stops[0].id));
+    e.classList.toggle('on', g.stops.some(s => s.id === state.stop));
+    e.classList.toggle('dim', !!state.stop && !g.stops.some(s => s.id === state.stop) && z > 9);
+  });
+};
+map.on('zoom', declutter);
+// hide labels (then markers) that collide on screen, so dense areas stay readable
+let deFrame = 0;
+const dePois = () => { cancelAnimationFrame(deFrame); deFrame = requestAnimationFrame(() => {
+  const placed = stopMk.filter(x => !x.e.classList.contains('hide')).map(x => map.project(x.m.getLngLat()));
+  const order = [...poiMk].sort((a, b) => (b._el.classList.contains('on') - a._el.classList.contains('on')));
+  order.forEach(m => {
+    const p = map.project(m.getLngLat()), e = m._el, on = e.classList.contains('on');
+    const near = placed.reduce((d, q) => Math.min(d, Math.hypot(q.x - p.x, q.y - p.y)), 1e9);
+    e.classList.toggle('hide', !on && near < 26);
+    e.classList.toggle('nolab', !on && near < 120);
+    if (on || near >= 26) placed.push(p);
+  });
+}); };
+map.on('move', dePois);
 
-/* ── Map: pins ── */
-const state = { sel:null, cat:null, focus:null };
-const LABELS = [
-  ['Mer d’Andaman', 9.3, 96.6, 'sea'], ['Golfe de Thaïlande', 10.4, 101.4, 'sea'],
-  ['Myanmar', 17.2, 96.3, 'sea c'], ['Laos', 19.6, 102.6, 'sea c'], ['Cambodge', 12.9, 104.9, 'sea c'],
-  ['Vietnam', 14.4, 108.3, 'sea c'], ['Malaisie', 4.4, 101.6, 'sea c'],
-].map(([t, la, lo, c]) => ({ t, p:P(la, lo), c }));
-const SIDE = { phuket:'l' };
-const groups = []; // stops sharing a place (Bangkok aller / retour)
-thai.forEach(s => { const g = groups.find(g => g.name === s.name); g ? g.stops.push(s) : groups.push({ name:s.name, p:s.p, stops:[s], side:SIDE[s.id] || 'r' }); });
-let sig = '', poiEls = [];
-
-const visibleItems = () => {
-  if (state.cat && state.cat !== 'infos') return ofCat(state.cat);
-  if (state.sel) { const s = SID[state.sel]; return [...s.hotels, ...s.todo].map(x => items[x.id]); }
+let poiMk = [];
+const visible = () => {
+  if (state.cat) return ofCat(state.cat);
+  if (state.stop && !SID[state.stop].offmap) { const s = SID[state.stop]; return [...s.hotels, ...s.todo].map(x => items[x.id]); }
   return [];
 };
-const renderPins = () => {
-  const list = visibleItems();
-  pins.innerHTML =
-    LABELS.map(l => `<span class="${l.c}" data-x="${l.p[0]}" data-y="${l.p[1]}">${esc(l.t)}</span>`).join('') +
-    `<span class="sea" data-x="${dirP[0]}" data-y="${dirP[1]}">Paris · ≈ 9 500 km</span>` +
-    `<div id="stops"></div>` +
-    list.map(it => it.cat === 'legs'
-      ? `<button class="legpin" data-open="${it.id}" data-x="${it.mid[0]}" data-y="${it.mid[1]}">${ic(legIcon(it.mode))}${esc(fd(it.date))}</button>`
-      : `<button class="poi ${done.has(it.id) ? 'done' : ''}" style="background:${CAT[it.cat].c}" data-open="${it.id}" data-x="${it.p[0]}" data-y="${it.p[1]}" aria-label="${esc(it.title)}">${ic(CAT[it.cat].i)}</button>`).join('');
-  poiEls = [...pins.querySelectorAll('[data-x]')];
-  sig = ''; place();
-  svg.querySelectorAll('[data-r]').forEach(p => p.classList.toggle('on', state.focus === p.dataset.r || state.cat === 'legs'));
-};
-const place = () => {
-  // cluster stop markers that overlap on screen
-  const cl = [];
-  groups.forEach(g => {
-    const s = scr(g.p), c = cl.find(c => Math.hypot(c.s[0] - s[0], c.s[1] - s[1]) < 34);
-    c ? c.g.push(g) : cl.push({ s, g:[g] });
+const drawPois = () => {
+  poiMk.forEach(m => m.remove()); poiMk = [];
+  visible().forEach(it => {
+    const leg = it.cat === 'legs';
+    const e = el(leg ? `<div class="g glass">${ic(legIcon(it.mode))}${esc(fd(it.date))}</div>`
+      : `<div class="g glass">${ic(done.has(it.id) ? 'check' : it.cat === 'hotels' ? 'bed' : 'star')}</div>${state.cat ? '' : `<span>${esc(it.title.split(/ [—&] /)[0])}</span>`}`,
+      `mk sm${leg ? ' leg' : ''}${done.has(it.id) ? ' done' : ''}${state.focus === it.id ? ' on' : ''}`);
+    e.setAttribute('role', 'button'); e.setAttribute('aria-label', it.title);
+    e.onclick = ev => { ev.stopPropagation(); openItem(it.id, true); };
+    const ll = leg ? it.mid : [it.lon, it.lat];
+    const mm = new maplibregl.Marker({ element:e }).setLngLat(ll).addTo(map); mm._el = e; poiMk.push(mm);
   });
-  const key = cl.map(c => c.g.map(g => g.name).join('+')).join('|') + state.sel;
-  const host = $('#stops');
-  if (host && key !== sig) {
-    sig = key;
-    host.innerHTML = cl.map((c, i) => {
-      const ss = c.g.flatMap(g => g.stops), on = ss.some(s => s.id === state.sel);
-      const name = c.g.length > 1 ? c.g.map(g => g.name.replace('Koh ', '')).join(' · ') : c.g[0].name;
-      const dim = state.sel && !on ? ' dim' : '';
-      return `<button class="stop ${c.g.length > 1 ? 'r' : c.g[0].side}${on ? ' on' : ''}${dim}" data-cl="${i}" aria-label="${esc(name)}"><span class="dot">${ss.map(s => s.num).join('·')}</span><span class="nm">${esc(name)}</span></button>`;
-    }).join('');
-    host._cl = cl;
+  dePois();
+  map.setFilter('route-sel', ['==', ['get', 'id'], state.focus && items[state.focus]?.cat === 'legs' ? state.focus : (state.cat === 'legs' ? '__all' : '')]);
+  if (state.cat === 'legs') map.setFilter('route-sel', ['!=', ['get', 'far'], true]);
+  declutter();
+};
+
+/* ── Header ── */
+const state = { stop:null, cat:null, focus:null };
+$('#home').innerHTML = ic('route');
+$('#infos').innerHTML = ic('info') + `<b class="badge">${T.infos.length}</b>`;
+$('#recenter').innerHTML = ic('locate');
+$('#knob').innerHTML = ic('up');
+const tn = thai.reduce((a, s) => a + nights(s), 0);
+$('#sub').textContent = `${thai.length} étapes · ${tn} nuits · ${fd(T.start)} → ${fd(T.end)}`;
+const left = () => {
+  const t = today(), a = D(T.start), b = D(T.end), d = Math.round((a - t) / 864e5);
+  if (d > 0) return `${ic('plane')}<b>J-${d}</b>avant le départ`;
+  if (t <= b) { const s = thai.find(s => t >= D(s.from) && t < D(s.to)) || thai[thai.length - 1]; return `${ic('nav')}<b>Jour ${Math.round((t - a) / 864e5) + 1}</b>${esc(s.name)}`; }
+  return `${ic('check')}<b>Voyage terminé</b>`;
+};
+$('#left').innerHTML = left();
+$('#cats').innerHTML = CATS.map(c => `<button class="cat glass" data-cat="${c.k}" aria-pressed="false">${ic(c.i)}${c.l}</button>`).join('');
+$('#cats').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; state.cat === b.dataset.cat ? (closeSheet(), setCat(null), drawPois(), overview()) : openCat(b.dataset.cat); };
+const setCat = k => { state.cat = k; document.querySelectorAll('.cat').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === k))); };
+$('#home').onclick = $('#recenter').onclick = () => { closeSheet(); setCat(null); state.stop = null; state.focus = null; drawPois(); overview(); };
+$('#infos').onclick = () => openCat('infos');
+
+/* ── Stop cards ── */
+const spark = (cur) => {
+  const xs = thai.map(s => s.lon), ys = thai.map(s => s.lat), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  // laid out along time (x) with latitude as height: reads as a little route trace
+  const P = thai.map((s, i) => [6 + i / (thai.length - 1) * 98, 6 + (1 - (s.lat - y0) / (y1 - y0)) * 32]);
+  let d = `M${P[0][0]} ${P[0][1]}`;
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], mx = (a[0] + b[0]) / 2; d += `C${mx} ${a[1]} ${mx} ${b[1]} ${b[0]} ${b[1]}`; }
+  const c = P[thai.indexOf(cur)];
+  return `<svg viewBox="0 0 110 44" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffb51f" stroke-width="2" stroke-linecap="round" opacity=".9"/>${c ? `<circle cx="${c[0]}" cy="${c[1]}" r="7" fill="#ffb51f" opacity=".3"/><circle cx="${c[0]}" cy="${c[1]}" r="4" fill="#ffb51f" stroke="#fff" stroke-width="2"/>` : ''}</svg>`;
+};
+$('#rail').innerHTML = stops.map(s => {
+  const [st, cls] = status(s);
+  if (s.offmap) {
+    const l = T.legs.find(l => l.from === s.id || l.to === s.id);
+    return `<article class="card" data-stop="${s.id}" tabindex="0">
+      <div class="hd"><div><p class="k">${s.id === 'paris-aller' ? 'Vol aller' : 'Vol retour'} · ${esc(fd(l.date, { weekday:'short', day:'numeric', month:'short' }))}</p><h2>${esc(l.title.replace(/ (BKK|CDG)/g, ''))}</h2></div><span class="st ${cls}"><i></i>${st}</span></div>
+      <div class="ft"><div class="stats"><div class="stat">Durée<span class="chip y">${ic('plane')}${esc(l.dur.replace(' direct', ''))}</span></div><div class="stat">Billet<span class="chip">${done.has(l.id) ? 'Réservé' : 'À réserver'}</span></div></div>
+      <div class="spark"><span>≈ 9 450 km</span>${spark(null)}</div></div></article>`;
   }
-  if (host && host._cl) host.querySelectorAll('.stop').forEach((el, i) => {
-    const c = cl[i] || host._cl[i]; if (!c) return;
-    const p = c.g.length > 1 ? scr([c.g.reduce((a, g) => a + g.p[0], 0) / c.g.length, c.g.reduce((a, g) => a + g.p[1], 0) / c.g.length]) : scr(c.g[0].p);
-    el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px';
-    el.classList.toggle('gone', c.g.length === 1 && c.g[0].stops.some(s => s.id === state.sel) && view.w < 80);
-  });
-  if (host) host._cl = cl;
-  // other pins, hiding overlapping ones
-  const shown = [];
-  poiEls.forEach(el => {
-    const p = scr([+el.dataset.x, +el.dataset.y]);
-    el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px';
-    if (el.classList.contains('poi') || el.classList.contains('legpin')) {
-      const hit = shown.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < (el.classList.contains('legpin') ? 40 : 26));
-      const f = el.dataset.open === state.focus;
-      el.style.visibility = hit && !f ? 'hidden' : '';
-      if (!hit || f) shown.push(p);
-      el.style.zIndex = f ? 3 : '';
-    }
-  });
-};
-pins.addEventListener('click', e => {
-  if (dragged) return;
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.open) return openItem(b.dataset.open, true);
-  if (b.dataset.cl) {
-    const c = $('#stops')._cl[+b.dataset.cl], ss = c.g.flatMap(g => g.stops);
-    if (ss.length > 1 && c.g.length > 1) return fly(ss.map(s => s.p), 60);
-    const i = ss.findIndex(s => s.id === state.sel);
-    openStop(ss[(i + 1) % ss.length].id, true);
-  }
-});
-svg.addEventListener('click', e => { if (dragged) return; const p = e.target.closest('[data-leg]'); if (p) openItem(p.dataset.leg, true); });
-
-/* ── Top + dock ── */
-const tick = () => {
-  const t = today(), a = D(T.start), b = D(T.end), n = Math.round((a - t) / 864e5);
-  let txt;
-  if (n > 0) txt = `J-${n}`;
-  else if (t <= b) { const s = stops.find(s => t >= D(s.from) && t <= D(s.to) && !s.offmap) || stops[0]; txt = `Jour ${Math.round((t - a) / 864e5) + 1} · ${s.name}`; }
-  else txt = 'Bon retour';
-  $('#count').innerHTML = `${ic('frame')}${esc(txt)}`;
-};
-$('#count').onclick = () => { closeSheet(); setCat(null); state.sel = null; renderPins(); railOn(); overview(); };
-$('#dates').textContent = `${fd(T.start, { day:'numeric', month:'long' })} → ${fd(T.end, { day:'numeric', month:'long', year:'numeric' })}`;
-
-$('#cats').innerHTML = CATS.map(c => `<button class="chip ${c.cls || ''}" style="--c:${c.c}" data-cat="${c.k}" aria-pressed="false"><i></i>${c.l}</button>`).join('');
-$('#cats').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; state.cat === b.dataset.cat ? (closeSheet(), setCat(null)) : openCat(b.dataset.cat); };
-const setCat = k => { state.cat = k; document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === k))); };
-
-$('#rail').innerHTML = stops.map((s, i) => {
-  const leg = T.legs.find(l => l.from === s.id);
-  const nn = nights(s);
-  const card = `<button class="stop-card" data-stop="${s.id}">
-    <span class="n">${s.offmap ? `<b>${ic('plane').replace('<svg', '<svg style="width:12px;height:12px;margin-top:5px"')}</b>` : `<b>${s.num}</b>`}${esc(span(s))}</span>
-    <h3>${esc(s.name)}</h3>
-    <span class="meta">${s.offmap ? `<span class="tag">${esc(s.th)}</span>` : `<span class="tag">${nn} nuit${nn > 1 ? 's' : ''}</span>${s.todo.length ? `<span class="tag" style="--c:var(--do)"><i></i>${s.todo.length} à faire</span>` : ''}`}</span>
-  </button>`;
-  return card + (leg ? `<button class="leg-card" data-open="${leg.id}" aria-label="${esc(leg.title)}">${ic(legIcon(leg.mode))}${esc(fd(leg.date))}</button>` : '');
+  const nn = nights(s), h = s.hotels[0];
+  return `<article class="card" data-stop="${s.id}" tabindex="0">
+    <div class="hd"><div><p class="k">Étape ${s.num} · ${esc(s.th)}</p><h2>${esc(s.name)}</h2></div><span class="st ${cls}"><i></i>${st}</span></div>
+    <div class="ft"><div class="stats">
+      <div class="stat">À faire<span class="chip y">${ic('star')}${s.todo.length}</span></div>
+      <div class="stat">Hôtel<span class="chip" data-h="${h?.id}">${ic('bed')}${h && done.has(h.id) ? 'OK' : '—'}</span></div></div>
+    <div class="spark"><span>${esc(span(s))} · ${nn} nuit${nn > 1 ? 's' : ''}</span>${spark(s)}</div></div></article>`;
 }).join('');
-$('#rail').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.dataset.stop ? openStop(b.dataset.stop, true) : openItem(b.dataset.open, true); };
-const railOn = () => document.querySelectorAll('.stop-card').forEach(c => {
-  const on = c.dataset.stop === state.sel; c.classList.toggle('on', on);
-  if (on) c.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
-});
+const rail = $('#rail'), cards = [...rail.children];
+let quiet = false, railT = 0;
+const centered = () => { const r = rail.getBoundingClientRect(), mid = innerWidth >= 760 ? r.left + 28 + 210 : r.left + r.width / 2; let best = 0, bd = 1e9; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < bd) { bd = d; best = i; } }); return cards[best]; };
+rail.addEventListener('scroll', () => { clearTimeout(railT); railT = setTimeout(() => { if (quiet) { quiet = false; return; } const c = centered(); if (c && c.dataset.stop !== state.stop) activate(c.dataset.stop, true); }, 140); }, { passive:true });
+rail.addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; c.dataset.stop === state.stop ? details() : goStop(c.dataset.stop); });
+rail.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.card'); if (c) { activate(c.dataset.stop, true); details(); } } });
+const refreshCards = () => cards.forEach(c => { const s = SID[c.dataset.stop], h = s.hotels[0], x = c.querySelector('[data-h]'); if (x && h) x.innerHTML = ic('bed') + (done.has(h.id) ? 'OK' : '—'); });
+
+function activate(id, fly) {
+  state.stop = id; state.focus = null; setCat(null);
+  const s = SID[id];
+  drawPois();
+  if (!fly) return;
+  if (s.offmap) return fit([[SID.bangkok.lon, SID.bangkok.lat], [s.lon, s.lat]], { max:4, pitch:0, dur:2200 });
+  const pts = [[s.lon, s.lat], ...[...s.hotels, ...s.todo].map(x => [x.lon, x.lat])].filter(p => km({ lat:p[1], lon:p[0] }, s) < 14);
+  fit(pts.length > 1 ? pts : [[s.lon, s.lat]], { max:14, pitch:52, bearing:-14 });
+}
+function goStop(id) {
+  const c = cards.find(c => c.dataset.stop === id);
+  quiet = true; c.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', inline:'center', block:'nearest' });
+  closeSheet(); activate(id, true);
+}
+const details = () => { const s = SID[state.stop]; if (!s) return; if (s.offmap) openItem(T.legs.find(l => l.from === s.id || l.to === s.id).id, true); else openStop(s.id, true); };
+$('#knob').onclick = () => { if (!state.stop) activate(cards[0].dataset.stop, true); details(); };
 
 /* ── Sheet ── */
 const sheet = $('#sheet'), body = $('#sheet-body'), scrim = $('#scrim');
 let stack = [];
-const show = (html, fresh) => {
+const show = html => {
   body.innerHTML = html; body.scrollTop = 0;
-  if (sheet.hidden) {
-    sheet.hidden = false; scrim.hidden = false; document.body.classList.add('panel');
-    requestAnimationFrame(() => { sheet.classList.add('in'); scrim.classList.add('in'); });
-  }
-  const f = body.querySelector('h2'); if (f) f.id = 'sh-title';
+  if (sheet.hidden) { sheet.hidden = false; scrim.hidden = false; requestAnimationFrame(() => { sheet.classList.add('in'); scrim.classList.add('in'); }); }
+  const h = body.querySelector('h2'); if (h) h.id = 'sh-title';
 };
 const closeSheet = () => {
   if (sheet.hidden) return;
-  stack = []; sheet.classList.remove('in'); scrim.classList.remove('in'); document.body.classList.remove('panel');
-  state.focus = null;
-  setTimeout(() => { if (!sheet.classList.contains('in')) { sheet.hidden = true; scrim.hidden = true; } }, 380);
+  stack = []; state.focus = null; sheet.classList.remove('in'); scrim.classList.remove('in');
+  setTimeout(() => { if (!sheet.classList.contains('in')) { sheet.hidden = true; scrim.hidden = true; } }, 400);
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  renderPins();
+  drawPois();
 };
-const push = (fn, reset) => { reset ? stack = [fn] : stack.push(fn); fn(); };
 const back = () => { stack.pop(); stack.length ? stack[stack.length - 1]() : closeSheet(); };
-const head = (k, title, sub, c) => `<div class="sh-head" style="--c:${c || 'var(--acc)'}">
-  ${stack.length > 1 ? `<button class="ib" data-back aria-label="Retour">${ic('back')}</button>` : ''}
-  <div><div class="k"><i></i>${k}</div><h2>${esc(title)}</h2>${sub ? `<div class="th">${esc(sub)}</div>` : ''}</div>
-  <button class="ib" data-close aria-label="Fermer">${ic('x')}</button></div>`;
+const head = (k, title, sub, extra = '') => `<div class="sh">${stack.length > 1 ? `<button class="rb" data-back aria-label="Retour">${ic('back')}</button>` : ''}
+  <div><p class="k">${k}</p><h2>${esc(title)}</h2>${sub ? `<p class="th">${esc(sub)}</p>` : ''}${extra}</div>
+  <button class="rb" data-close aria-label="Fermer">${ic('x')}</button></div>`;
 const row = it => {
-  const c = CAT[it.cat], d = done.has(it.id), canCheck = it.cat !== 'infos';
-  return `<div class="item ${c.cls || ''}${d ? ' done' : ''}" style="--c:${c.c}">
-    <button class="main" data-open="${it.id}"><span class="ic">${ic(it.cat === 'legs' ? legIcon(it.mode) : c.i)}</span>
-    <span class="tx"><b>${esc(it.title)}</b><span>${esc(it.cat === 'legs' ? `${fd(it.date, { weekday:'short', day:'numeric', month:'short' })} · ${it.mode} · ${it.dur}` : it.sub)}</span></span></button>
-    ${canCheck ? `<button class="ck" data-tog="${it.id}" aria-pressed="${d}" aria-label="${doneLabel(it)[0]}"><span>${ic('check')}</span></button>` : `<span class="ck nav">${ic('next')}</span>`}
-  </div>`;
+  const d = done.has(it.id), check = it.cat !== 'infos', [, ok, todo] = check ? lbl(it) : [];
+  const icon = it.cat === 'legs' ? legIcon(it.mode) : it.cat === 'hotels' ? 'bed' : it.cat === 'todo' ? 'star' : 'info';
+  const sub = it.cat === 'legs' ? `${fd(it.date, { weekday:'short', day:'numeric', month:'short' })} · ${it.mode} · ${it.dur}` : it.sub;
+  return `<div class="row${d ? ' done' : ''}"><button class="main" data-open="${it.id}"><span class="ic">${ic(d ? 'check' : icon)}</span><span class="tx"><b>${esc(it.title)}</b><span>${esc(sub)}</span></span></button>
+    ${check ? `<button class="ck" data-tog="${it.id}" aria-pressed="${d}"><span>${d ? ic('check') + ok : todo}</span></button>` : `<span class="ck" style="color:var(--mute)">${ic('next')}</span>`}</div>`;
 };
-const prog = list => { const n = list.filter(i => done.has(i.id)).length; return { n, of:list.length, pct:list.length ? n / list.length * 100 : 0 }; };
+const bar = list => { const k = list.filter(i => done.has(i.id)).length; return `<div class="grp"><span>${k} / ${list.length}</span></div><div class="bar"><i style="width:${list.length ? k / list.length * 100 : 0}%"></i></div>`; };
 
 function openStop(id, nav, tab) {
   const s = SID[id]; if (!s) return;
-  state.sel = id; state.focus = null; setCat(null);
-  if (nav) stack = [];
-  const legsHere = T.legs.filter(l => l.from === id || l.to === id).map(l => items[l.id]);
-  const tabs = [
-    { k:'todo', l:'À faire', n:s.todo.length, c:'var(--do)' },
-    { k:'hotels', l:'Hôtel', n:s.hotels.length, c:'var(--hot)' },
-    { k:'legs', l:'Trajets', n:legsHere.length, c:'var(--acc)' },
-    { k:'infos', l:'Infos', n:s.infos.length, c:'var(--inf)' },
-  ].filter(t => t.n);
-  let cur = tab || tabs[0]?.k;
-  const i = stops.indexOf(s), prev = stops[i - 1], next = stops[i + 1];
+  if (state.stop !== id) activate(id, false);
+  const legs = T.legs.filter(l => l.from === id || l.to === id).map(l => items[l.id]);
+  const tabs = [['todo', 'À faire', s.todo.length], ['hotels', 'Hôtel', s.hotels.length], ['legs', 'Trajets', legs.length], ['infos', 'Infos', s.infos.length]].filter(t => t[2]);
+  let cur = tab || tabs[0][0];
   const draw = () => {
-    const list = cur === 'todo' ? s.todo.map(x => items[x.id]) : cur === 'hotels' ? s.hotels.map(x => items[x.id]) : cur === 'legs' ? legsHere : null;
-    const p = cur === 'todo' ? prog(list) : null;
-    show(head(`${s.offmap ? 'Vol' : 'Étape ' + s.num} · ${span(s)}${s.offmap ? '' : ` · ${nights(s)} nuit${nights(s) > 1 ? 's' : ''}`}`, s.name, s.th) +
+    const list = cur === 'todo' ? s.todo.map(x => items[x.id]) : cur === 'hotels' ? s.hotels.map(x => items[x.id]) : cur === 'legs' ? legs : null;
+    const [st, cls] = status(s);
+    show(head(`Étape ${s.num} · ${esc(span(s))} · ${nights(s)} nuit${nights(s) > 1 ? 's' : ''}`, s.name, s.th) +
       `<p class="lead">${esc(s.blurb)}</p>` +
-      (tabs.length ? `<div class="tabs" role="tablist">${tabs.map(t => `<button class="tab" role="tab" style="--c:${t.c}" data-tab="${t.k}" aria-selected="${t.k === cur}"><i></i>${t.l} <small>${t.n}</small></button>`).join('')}</div>` : '') +
-      (p ? `<div class="grp"><span>${p.n} / ${p.of} faits</span></div><div class="prog"><i style="width:${p.pct}%"></i></div>` : '') +
-      (list ? `<div class="list" style="margin-top:10px">${list.map(row).join('')}</div>`
-            : s.infos.map(n => `<div class="note"><b>${esc(n.t)}</b><p>${esc(n.b)}</p></div>`).join('')) +
-      `<div class="acts" style="grid-template-columns:1fr 1fr;margin-top:22px">
-        ${prev ? `<button class="btn" data-stop="${prev.id}">${ic('back')}${esc(prev.name)}</button>` : '<span></span>'}
-        ${next ? `<button class="btn" data-stop="${next.id}">${esc(next.name)}${ic('next')}</button>` : '<span></span>'}
-      </div>`);
-    body.querySelector('.tabs')?.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { cur = b.dataset.tab; stack[stack.length - 1] = () => openStop(id, false, cur); draw(); } });
+      `<div class="tabs" role="tablist">${tabs.map(t => `<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${t[0] === cur}">${t[1]} <small>${t[2]}</small></button>`).join('')}</div>` +
+      (cur === 'todo' ? bar(list) : '') +
+      (list ? list.map(row).join('') : s.infos.map(x => `<div class="note"><b>${esc(x.t)}</b><p>${esc(x.b)}</p></div>`).join('')) +
+      `<div class="acts two" style="margin-top:22px">${(() => { const i = stops.indexOf(s), p = stops[i - 1], q = stops[i + 1];
+        return `${p ? `<button class="btn" data-stop="${p.id}">${ic('back')}${esc(p.name)}</button>` : '<span></span>'}${q ? `<button class="btn" data-stop="${q.id}">${esc(q.name)}${ic('next')}</button>` : '<span></span>'}`; })()}</div>`);
+    body.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { cur = b.dataset.tab; stack[stack.length - 1] = () => openStop(id, false, cur); draw(); } };
   };
-  if (nav) stack = [() => openStop(id, false, cur)];
+  if (nav) stack = [];
+  stack.push(() => openStop(id, false, cur)); if (!nav) stack.pop();
+  if (!stack.length) stack.push(() => openStop(id, false, cur));
   draw();
   history.replaceState(null, '', '#' + id);
-  renderPins(); railOn();
-  requestAnimationFrame(() => {
-    if (s.offmap) return fly([SID.bangkok.p, dirP]);
-    const ps = [s.p, ...s.hotels.map(h => items[h.id].p), ...s.todo.map(t => items[t.id].p)];
-    // keep far day trips from zooming the map out too much
-    const near = ps.filter(p => Math.hypot(p[0] - s.p[0], p[1] - s.p[1]) < 14);
-    fly(near.length > 1 ? near : [s.p], 14);
-  });
 }
 
-function openCat(k, keep) {
-  setCat(k); state.sel = null; state.focus = null;
-  const c = CAT[k];
+function openCat(k) {
+  stack = []; state.focus = null;
+  if (k !== 'infos') { setCat(k); state.stop = null; }
   const draw = () => {
-    if (k === 'infos') {
-      show(head('Avant & pendant le voyage', 'Infos pratiques', '', c.c) + `<div class="list">${T.infos.map(f => row(items[f.id])).join('')}</div>`);
-      return;
-    }
-    const all = ofCat(k), p = prog(all);
-    const by = stops.map(s => ({ s, l:all.filter(i => i.stop === s.id) })).filter(g => g.l.length);
-    show(head(`${p.n} / ${p.of} ${k === 'todo' ? 'faits' : 'réservés'}`, c.l, '', c.c) +
-      `<div class="prog" style="margin:-4px 0 10px"><i style="width:${p.pct}%;background:${c.c}"></i></div>` +
-      (k === 'legs' ? `<div class="list">${all.map(row).join('')}</div>`
-        : by.map(g => `<div class="grp"><span>${esc(g.s.name)}</span><span>${esc(span(g.s))}</span></div><div class="list">${g.l.map(row).join('')}</div>`).join('')));
+    if (k === 'infos') return show(head('Avant & pendant le voyage', 'Infos pratiques') + T.infos.map(f => row(items[f.id])).join(''));
+    const all = ofCat(k), c = CATS.find(c => c.k === k);
+    show(head(k === 'todo' ? 'Toutes les étapes' : 'Tout le voyage', c.l) + bar(all) +
+      (k === 'legs' ? all.map(row).join('')
+        : stops.map(s => ({ s, l:all.filter(i => i.stop === s.id) })).filter(g => g.l.length).map(g => `<div class="grp"><span>${esc(g.s.name)}</span><span>${esc(span(g.s))}</span></div>${g.l.map(row).join('')}`).join('')));
   };
-  if (!keep) stack = [];
-  stack.push(() => openCat(k, true)); if (keep) stack.pop();
-  draw(); renderPins(); railOn();
-  requestAnimationFrame(() => {
-    if (k === 'infos') return;
-    if (k === 'legs') return fly([...thai.map(s => s.p), SID.bangkok.p]);
-    fly(ofCat(k).map(i => i.p));
-  });
+  stack.push(draw); draw(); drawPois();
+  if (k === 'legs') fit(thai.map(s => [s.lon, s.lat]), { max:7 });
+  else if (k !== 'infos') fit(ofCat(k).map(i => [i.lon, i.lat]), { max:7 });
 }
 
 function openItem(id, nav) {
   const it = items[id]; if (!it) return;
-  const c = CAT[it.cat], s = SID[it.stop];
-  if (nav) { stack = []; if (it.cat !== 'legs' && it.cat !== 'infos') state.sel = it.stop; }
+  if (nav) stack = [];
+  if (it.cat === 'todo' || it.cat === 'hotels') { if (!state.cat && state.stop !== it.stop) activate(it.stop, false); }
   const draw = () => {
-    const d = done.has(id), [lab, ok] = doneLabel(it);
-    let html;
-    if (it.cat === 'infos') {
-      html = head('Infos pratiques', it.title, it.sub, c.c) + `<ul class="bul" style="--c:var(--acc)">${it.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
-        (it.link ? `<div class="acts" style="margin-top:18px"><a class="btn pri" href="${esc(it.link)}" target="_blank" rel="noopener">${ic('ext')}Site officiel</a></div>` : '');
-    } else if (it.cat === 'legs') {
-      const a = SID[it.from], b = SID[it.to];
-      const q = /avion/i.test(it.mode) && !/bateau/i.test(it.mode)
-        ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a.name} to ${b.name} on ${it.date}`)}`
-        : `https://www.google.com/search?q=${encodeURIComponent(`${it.mode} ${a.name} ${b.name} horaires`)}`;
-      html = head(`Trajet · ${fd(it.date, { weekday:'long', day:'numeric', month:'long' })}`, it.title, '', c.c) +
-        `<div class="route"><span>${esc(a.name)}</span>${ic(legIcon(it.mode))}<span>${esc(b.name)}</span></div>` +
-        `<div class="facts"><div class="fact"><span>Mode</span><b>${esc(it.mode)}</b></div><div class="fact"><span>Durée</span><b>${esc(it.dur)}</b></div></div>` +
-        `<p class="body">${esc(it.b)}</p>` +
-        `<div class="acts"><button class="btn ${d ? 'on' : 'pri'}" style="--c:${c.c}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>
-          <a class="btn" href="${q}" target="_blank" rel="noopener">${ic('ext')}Chercher des billets</a>
-          <button class="btn" data-stop="${b.id}">${ic('arrow')}Voir ${esc(b.name)}</button></div>`;
-    } else {
-      const maps = it.link && /google\.com\/maps/.test(it.link) ? it.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${it.title.split('—')[0]} ${s.name} Thailand`)}`;
-      html = head(`${c.l} · ${s.name}`, it.title, it.sub, c.c) +
-        (it.cat === 'hotels' ? `<div class="facts"><div class="fact"><span>Arrivée</span><b>${esc(fd(s.from, { weekday:'short', day:'numeric', month:'short' }))}</b></div><div class="fact"><span>Départ</span><b>${esc(fd(s.to, { weekday:'short', day:'numeric', month:'short' }))}</b></div></div>` : '') +
-        `<p class="body">${esc(it.b)}</p>` +
-        `<div class="acts"><button class="btn ${d ? 'on' : 'pri'}" style="--c:${c.c}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>
-          <a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">${ic('pin')}${it.cat === 'hotels' ? 'Chercher sur Google Maps' : 'Ouvrir dans Google Maps'}</a>
-          ${it.link && it.link !== maps ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">${ic('ext')}Site</a>` : ''}
-          <button class="btn" data-mapview>${ic('frame')}Voir sur la carte</button>
-          ${stack.length < 2 ? `<button class="btn" data-stop="${s.id}">${ic('arrow')}Tout ${esc(s.name)}</button>` : ''}</div>`;
+    const d = done.has(id);
+    if (it.cat === 'infos') return show(head('Infos pratiques', it.title, it.sub) + `<ul class="bul">${it.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
+      (it.link ? `<div class="acts" style="margin-top:20px"><a class="btn k" href="${esc(it.link)}" target="_blank" rel="noopener">${ic('ext')}Site officiel</a></div>` : ''));
+    const [lab, ok, todo] = lbl(it);
+    if (it.cat === 'legs') {
+      const a = SID[it.from], b = SID[it.to], [ca, cb] = CODES[id] || ['', ''];
+      const q = /^avion$/i.test(it.mode) ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${a.name} to ${b.name} on ${it.date}`)}` : `https://www.google.com/search?q=${encodeURIComponent(`${it.mode} ${a.name} ${b.name}`)}`;
+      return show(`<div class="sh" style="margin-bottom:12px">${stack.length > 1 ? `<button class="rb" data-back aria-label="Retour">${ic('back')}</button>` : ''}<div><p class="k">Trajet ${T.legs.indexOf(T.legs.find(l => l.id === id)) + 1} / ${T.legs.length}</p></div><button class="rb" data-close aria-label="Fermer">${ic('x')}</button></div>
+        <div class="ride"><svg class="streets" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 30 L120 60 L260 20 L420 70 M40 -10 L70 160 M180 -10 C170 40 210 80 190 160 M300 -10 L330 60 L310 160 M-10 110 L150 90 L420 130 M120 60 C140 90 100 120 130 160 M260 20 C280 60 250 100 300 120"/></svg>
+          <div class="t"><h3 id="sh-title">${esc(a.name)} → ${esc(b.name)}${d ? ic('check') : ''}</h3><span class="date">${esc(fd(it.date, { day:'numeric', month:'short' }))}</span></div>
+          <div class="tl"><div class="r1"><span>${esc(ca)}</span><b>${esc(it.dur.replace(/ direct| porte à porte/, ''))}</b><span>${esc(cb)}</span></div>
+            <div class="ln"><span class="d a"></span><span class="m">${ic(legIcon(it.mode))}</span><span class="d b"></span></div>
+            <div class="r3"><span>${esc(a.name)}</span><em>${fkm(km(a, b))}</em><span>${esc(b.name)}</span></div></div></div>
+        <p class="body">${esc(it.b)}</p>
+        <div class="acts"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>
+        <a class="btn" href="${q}" target="_blank" rel="noopener">${ic('ext')}Chercher des billets</a></div>`);
     }
-    show(html);
+    const s = SID[it.stop];
+    const maps = it.link && /google\.com\/maps/.test(it.link) ? it.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${it.title.split(' — ')[0]} ${s.name} Thailand`)}`;
+    const [when, len] = (it.sub || '').split(' · ');
+    show(head(`${it.cat === 'hotels' ? 'Hôtel' : 'À faire'} · ${esc(s.name)}`, it.title, '', `<span class="st${d ? ' now' : ''}" style="margin-top:12px"><i></i>${d ? ok : todo}</span>`) +
+      (it.cat === 'hotels'
+        ? `<div class="kv"><div><span>Arrivée</span><b>${esc(fd(s.from, { weekday:'short', day:'numeric', month:'short' }))}</b></div><div><span>Départ</span><b>${esc(fd(s.to, { weekday:'short', day:'numeric', month:'short' }))}</b></div></div>`
+        : `<div class="kv"><div><span>En bref</span><b>${esc(when)}</b></div>${len ? `<div><span>Prévoir</span><b>${esc(len)}</b></div>` : ''}</div>`) +
+      `<p class="body">${esc(it.b)}</p>
+      <div class="acts"><button class="btn ${d ? 'k' : 'y'}" data-tog="${id}">${ic('check')}${d ? ok : lab}</button>
+      <a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">${ic('pin')}${it.cat === 'hotels' ? 'Chercher sur Google Maps' : 'Ouvrir dans Google Maps'}</a>
+      ${it.link && it.link !== maps ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">${ic('ext')}Site</a>` : ''}</div>`);
   };
   stack.push(draw); draw();
-  state.focus = id; renderPins(); railOn();
-  requestAnimationFrame(() => {
-    if (it.cat === 'legs') { const a = SID[it.from], b = SID[it.to]; return fly(a.offmap || b.offmap ? [SID.bangkok.p, dirP] : [a.p, b.p], 20); }
-    if (it.p) fly([it.p], 10);
-  });
+  state.focus = id; drawPois();
+  if (it.cat === 'legs') { const a = SID[it.from], b = SID[it.to]; return fit(a.offmap || b.offmap ? [[SID.bangkok.lon, SID.bangkok.lat], [2.5, 49]] : [[a.lon, a.lat], [b.lon, b.lat]], { max:a.offmap || b.offmap ? 4 : 10, pitch:a.offmap || b.offmap ? 0 : 30 }); }
+  if (it.lat) map.flyTo({ center:[it.lon, it.lat], zoom:Math.max(map.getZoom(), 14.5), pitch:58, bearing:-18, padding:pad(), duration:reduce ? 0 : 1500, essential:true });
 }
 
 body.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-close')) return closeSheet();
   if (b.hasAttribute('data-back')) return back();
-  if (b.dataset.tog) {
-    const id = b.dataset.tog; done.has(id) ? done.delete(id) : done.add(id); save();
-    toast(done.has(id) ? `${doneLabel(items[id])[1]} ✓` : 'Retiré');
-    stack[stack.length - 1](); renderPins(); return;
-  }
-  if (b.dataset.open) { const it = items[b.dataset.open]; if (it.cat !== 'infos' && it.stop) state.sel = it.cat === 'legs' ? state.sel : it.stop; return openItem(b.dataset.open); }
-  if (b.dataset.stop) return openStop(b.dataset.stop, true);
-  if (b.hasAttribute('data-mapview')) { const f = state.focus; closeSheet(); state.focus = f; renderPins(); const it = items[f]; if (it?.p) setTimeout(() => fly([it.p], 8), 50); }
+  if (b.dataset.tog) { const id = b.dataset.tog; done.has(id) ? done.delete(id) : done.add(id); save(); toast(done.has(id) ? `${lbl(items[id])[1]} ✓` : 'Retiré'); stack[stack.length - 1](); drawPois(); refreshCards(); return; }
+  if (b.dataset.open) return openItem(b.dataset.open);
+  if (b.dataset.stop) { const id = b.dataset.stop; goStop(id); return SID[id].offmap ? null : setTimeout(() => openStop(id, true), 50); }
 });
 scrim.onclick = closeSheet;
 addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) back(); });
-
-/* Drag the sheet down to close (mobile) */
 {
-  let y0 = null, dy = 0;
-  const g = sheet.querySelector('.grab');
+  let y0 = null, dy = 0; const g = sheet.querySelector('.grab');
   g.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; sheet.classList.add('drag'); g.setPointerCapture(e.pointerId); });
   g.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
-  const end = () => { if (y0 == null) return; y0 = null; sheet.classList.remove('drag'); sheet.style.transform = ''; if (dy > 90) closeSheet(); };
+  const end = () => { if (y0 == null) return; y0 = null; sheet.classList.remove('drag'); sheet.style.transform = ''; if (dy > 90 || dy < 4) closeSheet(); };
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
-  g.addEventListener('click', () => { if (dy < 4) closeSheet(); });
 }
-
 let tt = 0;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('in'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('in'), 1600); };
 
 /* ── Boot ── */
-const ro = new ResizeObserver(() => { const k = view.w / cw; measure(); view.w = k * cw; apply(); });
-ro.observe(stage);
-measure(); tick(); renderPins();
-view = { ...view, ...target(thai.map(s => s.p)) }; apply();
-const fromHash = () => { const h = location.hash.slice(1); if (SID[h]) openStop(h, true); };
-addEventListener('hashchange', fromHash);
-fromHash();
+map.on('load', () => {
+  overview(true); drawPois(); declutter();
+  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+  const h = location.hash.slice(1);
+  if (SID[h]) { goStop(h); setTimeout(() => SID[h].offmap || openStop(h, true), 400); }
+});
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SID[h] && h !== state.stop) goStop(h); });
 }
